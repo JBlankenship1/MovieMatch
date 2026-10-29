@@ -8,33 +8,38 @@
 # make logs: disp the database logs
 
 # To install make package: winget install GnuWin32.Make (Windows)
+# To install docker: winget install Docker.DockerDesktop
 
 ifeq ($(OS),Windows_NT)
 SHELL := cmd.exe
 endif
-
+ 
 PYTHON  ?= python
 COMPOSE := docker compose -f db/docker.yml
 LOADER  := db/load_movies.py
-
-.PHONY: all deps db load down logs
-
+ 
+.PHONY: all cloud deps db load down logs
+ 
 all: deps db load
-
-# Update/Install packages from requirements.txt
+ 
+# Hosted database: skips Docker entirely
+cloud: deps load
+ 
+# pip does nothing for packages that are already current, installs the ones
+# that are missing, and upgrades the ones that are outdated.
 deps:
 	@echo Verifying python packages from requirements.txt:
 	$(PYTHON) -m pip install -q --upgrade --disable-pip-version-check -r requirements.txt
-
-# --wait until the healthcheck passes .yml
+ 
+# --wait blocks until the container's healthcheck passes (see db/docker.yml)
 db:
 	$(COMPOSE) up -d --wait
-
+ 
 load:
 	$(PYTHON) $(LOADER)
-
+ 
 down:
 	$(COMPOSE) down
-
+ 
 logs:
 	$(COMPOSE) logs db
