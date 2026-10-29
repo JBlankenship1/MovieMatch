@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: testdb
     ports:
-      - "127.0.0.1:11515:5432" # LOCAL HOST, 5432 is port used for postgres
+      - "11515:5432" # LOCAL HOST, 5432 is port used for postgres
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:

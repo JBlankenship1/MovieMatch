@@ -1,5 +1,8 @@
+#You'll need pip install fastapi
+#            pip install uvicorn
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+
 
 #create app
 app = FastAPI()

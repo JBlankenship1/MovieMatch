@@ -43,5 +43,8 @@ if response.status_code != 200:
 
 data = response.json()
 
+def print_movies(data):
+    return data["results"]
+
 for movie in data["results"]:
     print(movie["title"], movie.get("release_date"), movie["id"])
