@@ -1,0 +1,52 @@
+/* Stage 2 Assignment CSS */
+
+/* TODO 1:
+   Style body for readability.
+   Choose your own font-family and margin/padding.
+*/
+.movie-grid{
+   margin: 20px;
+   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* TODO 2:
+   Create .movie-grid using CSS Grid.
+
+   Use:
+   display: grid;
+   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+   gap: 20px;
+*/
+.movie-grid{
+   display: grid;
+   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+   gap: 20px;
+}
+
+
+/* TODO 3:
+   Style .movie-card.
+   Include at least:
+   padding
+   border
+   border-radius
+*/
+.movie-card{
+   padding: 20px;
+   border: 1px solid black;
+   border-radius: 10px;
+}
+
+
+/* TODO 4:
+   Target images inside .movie-card.
+   Give them width: 100%.
+   Add one additional image styling choice.
+*/.movie-card img{
+   width: 100;
+   border: 1px solid black;
+}
+
+/* TODO 5:
+   Add at least TWO additional design choices of your own.
+*/
