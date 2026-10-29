@@ -9,6 +9,10 @@
 
 # To install make package: winget install GnuWin32.Make (Windows)
 
+ifeq ($(OS),Windows_NT)
+SHELL := cmd.exe
+endif
+
 PYTHON  ?= python
 COMPOSE := docker compose -f db/docker.yml
 LOADER  := db/load_movies.py
