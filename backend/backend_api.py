@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+from security import hash_password, verify_password
 
 #create app
 app = FastAPI()
