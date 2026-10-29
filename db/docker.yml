@@ -1,0 +1,19 @@
+# docker.yml
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: testdb
+    ports:
+      - "127.0.0.1:11515:5432" # LOCAL HOST, 5432 is port used for postgres
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      # first boot Postgres Unix socket only
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d testdb"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+# docker compose -f docker.yml up -d
+# docker compose -f docker.yml logs db
