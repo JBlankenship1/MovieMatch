@@ -14,7 +14,7 @@ ifeq ($(OS),Windows_NT)
 SHELL := cmd.exe
 endif
  
-PYTHON  ?= python
+PYTHON  ?= python3
 COMPOSE := docker compose -f db/docker.yml
 LOADER  := db/load_movies.py
  

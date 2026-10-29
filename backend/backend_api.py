@@ -1,6 +1,21 @@
+#You'll need pip install fastapi
+#            pip install uvicorn
+#You can run the server with: uvicorn backend_api:app --reload
+#You can also get the fastapi built in test page by running the server and going to 127.0.0.1:8000/docs
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from security import hash_password, verify_password
+
+import sys
+import os
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'transformer_dev')))
+import main
+
+movies = main.movies
+
+def getRandomMovie():
+    return main.getRandomMovie()
 
 #create app
 app = FastAPI()
@@ -13,33 +28,30 @@ class movie(BaseModel):
 
 #other classes for whatever we need its all up in the air.
 
-items = []
-
 #define a new path
 @app.get("/")
 def root():
-    return {"Hello": "World"}
+    return {"Movie": "Match"}
 
-#creating routes, or urls
-@app.post("/items")
-def create_item(item: str):
-    items.append(item)
-    return items
-
-#takes this limit parameter and uses it to return something specific (10 items)
-#ex url:(using GET instead of POST) 8000/items?limit=3
-@app.get("/items", response_model=list[movie])
+#takes this limit parameter and uses it to return something specific (10 movies)
+#ex url:(using GET instead of POST) 8000/movies?limit=3
+@app.get("/movies", response_model=list[dict])
 def list_items(limit: int = 10):
-    return items[0:limit]
+    return movies[0:limit]
 
-#gets the item
+#gets the movie
 #see http response codes for errors
-#ex url: 8000/items?item=apple
-@app.get("/items/{item_id}", response_model=movie)
-def get_item(item_id: int) -> str:
-    #if we have that item id, send it back!
-    if item_id < len(items):
-        return items[item_id]
+#ex url: 8000/movies/123
+@app.get("/movies/{item_id}", response_model=dict)
+def get_item(item_id: int) -> dict:
+    #if we have that movie id, send it back!
+    for movie_item in movies:
+        if movie_item["id"] == item_id:
+            return movie_item
     #if not, 404 error or we dont have it
-    else:
-        raise HTTPException(status_code=404, detail="no item :(")
+    raise HTTPException(status_code=404, detail="no movie :(")
+
+#gets random movie
+@app.get("/movies/random", response_model=dict)
+def get_random_movie() -> dict:
+    return getRandomMovie()
