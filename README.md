@@ -1,6 +1,13 @@
 # MovieMatch
 A movie picker that takes personalized recommendations and returns a personalized list of possible movies to watch.
 
+Team:
+- Jacob Blankenship
+- Josh Cooper
+- Mario Garza
+- Scott Gross
+- Josh Rugebregt
+
 Requirements:
 1. Run `Git Clone` on the Repo
 2. Have Python3
