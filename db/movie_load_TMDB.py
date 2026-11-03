@@ -1,6 +1,7 @@
-# To install requests package,        run python -m pip install requests
+# To install requests package,      run python -m pip install requests
 # To install dotenv package,          run python -m pip install python-dotenv
 # To install psycopg2-binary package, run python -m pip install psycopg2-binary
+# python -m venv .venv
 # UPDATE: Handeling with makefile ^
 
 import os
@@ -16,11 +17,19 @@ from psycopg2.extras import execute_values
 load_dotenv()
 
 TOKEN = os.getenv("TMDB_API_READ_TOKEN")
-DB_URL = os.getenv(
-    "DATABASE_URL", "postgresql://postgres:postgres@localhost:11515/testdb"
-)
+
+# --- DATABASE CONFIGURATION (Supabase Migration) ---
+# Previous local Docker fallback (commented out):
+# DB_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:11515/testdb")
+
+# Supabase connection string (Ensure your .env file contains DATABASE_URL=postgresql://postgres:[YOUR-PASSWORD]@db.[YOUR-PROJECT-REF].supabase.co:5432/postgres)
+DB_URL = os.getenv("DATABASE_URL")
+
 if not TOKEN:
     raise ValueError("TMDB_API_READ_TOKEN is missing from your .env")
+
+if not DB_URL:
+    raise ValueError("DATABASE_URL is missing from your .env (Supabase connection string required)")
 
 URL = "https://api.themoviedb.org/3/discover/movie"
 session = requests.Session()
@@ -91,13 +100,14 @@ def load(conn, extra=None):
                 execute_values(cur, UPSERT, rows)
             conn.commit()
             saved += len(rows)
+        print(f"Page {page}/{min(total, 500)}: {saved} movies saved", flush=True)
         page += 1
     return saved
 
 
 def main():
-    # Postgress connection:
-    conn = psycopg2.connect(DB_URL)
+    # PostgreSQL connection (Supabase)
+    conn = psycopg2.connect(DB_URL, connect_timeout=10)
     with conn.cursor() as cur:
         cur.execute(SCHEMA) # DB Schema
     conn.commit()
@@ -110,7 +120,7 @@ def main():
     else:
         print(f"Number of movies loaded: {load(conn)}") # Insert movies into db
 
-    # Close postress connection
+    # Close postgres connection
     conn.close()
 
 if __name__ == "__main__":

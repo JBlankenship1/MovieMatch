@@ -1,28 +1,28 @@
 # MovieMatch dev setup
 
-# make:      runs all commands
-# make deps: install/update Python packages
-# make db:   start the Postgres container and wait until healthcheck passes
-# make load: pull movies from TMDB into the database (top 10k)
-# make down: stop the container (also wipes the data (tmpfs))
-# make logs: disp the database logs
+# make all:   runs all commands
+# make deps:  install/update Python packages
+# make db:    start the Postgres container and wait until healthcheck passes
+# make logs:  disp the database logs
+# make cloud: runs cloud instance (supabase) & python packages
 
-# To install make package: winget install GnuWin32.Make (Windows)
-# To install docker: winget install Docker.DockerDesktop
+LOADER  := db/movie_load_TMDB.py
+VENV    := .venv
+
+.PHONY: all cloud deps load which
 
 ifeq ($(OS),Windows_NT)
-SHELL := cmd.exe
+    PYTHON ?= $(VENV)/Scripts/python.exe
+else
+    PYTHON ?= $(VENV)/bin/python
 endif
+
+export PYTHONUNBUFFERED := 1
  
-PYTHON  ?= python3
-COMPOSE := docker compose -f db/docker.yml
-LOADER  := db/load_movies.py
+# Runs all commands
+all: deps load
  
-.PHONY: all cloud deps db load down logs
- 
-all: deps db load
- 
-# Hosted database: skips Docker entirely
+# Supabase
 cloud: deps load
  
 # pip does nothing for packages that are already current, installs the ones
@@ -30,16 +30,21 @@ cloud: deps load
 deps:
 	@echo Verifying python packages from requirements.txt:
 	$(PYTHON) -m pip install -q --upgrade --disable-pip-version-check -r requirements.txt
- 
-# --wait blocks until the container's healthcheck passes (see db/docker.yml)
-db:
-	$(COMPOSE) up -d --wait
- 
+
+# Runs movie_load_TMDB.py
 load:
 	$(PYTHON) $(LOADER)
+
+# Shows which interpreter make is using
+which:
+	$(PYTHON) -c "import sys; print(sys.executable)"
+
+# logs:
+# 	$(COMPOSE) logs db
  
-down:
-	$(COMPOSE) down
+# --wait blocks until the container's healthcheck passes (see db/docker.yml)
+# db:
+# 	$(COMPOSE) up -d --wait
  
-logs:
-	$(COMPOSE) logs db
+# down:
+# 	$(COMPOSE) down
