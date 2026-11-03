@@ -6,10 +6,11 @@
 # make logs:  disp the database logs
 # make cloud: runs cloud instance (supabase) & python packages
 
-LOADER  := db/movie_load_TMDB.py
+MOVIES  := db/movie_load_TMDB.py
+GENRE := db/genres_load_TMDB.py
 VENV    := .venv
 
-.PHONY: all cloud deps load which
+.PHONY: all cloud deps movie genre which
 
 ifeq ($(OS),Windows_NT)
     PYTHON ?= $(VENV)/Scripts/python.exe
@@ -20,20 +21,25 @@ endif
 export PYTHONUNBUFFERED := 1
  
 # Runs all commands
-all: deps load
+all: deps movie genre
  
 # Supabase
-cloud: deps load
+cloud: deps movie genre
  
 # pip does nothing for packages that are already current, installs the ones
 # that are missing, and upgrades the ones that are outdated.
 deps:
-	@echo Verifying python packages from requirements.txt:
+	@echo Verifying python packages from requirements.txt: 
 	$(PYTHON) -m pip install -q --upgrade --disable-pip-version-check -r requirements.txt
 
 # Runs movie_load_TMDB.py
-load:
-	$(PYTHON) $(LOADER)
+movie:
+	@echo Loading in movies to DB: 
+	$(PYTHON) $(MOVIES)
+
+genre:
+	@echo Loading in genres to DB: 
+	$(PYTHON) $(GENRE)
 
 # Shows which interpreter make is using
 which:

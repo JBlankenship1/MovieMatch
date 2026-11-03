@@ -30,20 +30,21 @@ if not TOKEN:
 if not DB_URL:
     raise ValueError("DATABASE_URL is missing from your .env (Supabase connection string required)")
 
-URL = "https://api.themoviedb.org/3/genre/movie/list?language=en"
+URL = "https://api.themoviedb.org/3/genre/movie/list"
 session = requests.Session()
 session.headers.update({"Authorization": f"Bearer {TOKEN}", "accept": "application/json"})
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS genres (
     id INTEGER PRIMARY KEY,
-    genre TEXT NOT NULL,
+    genre TEXT NOT NULL
 );
 """
 
 UPSERT = """
 INSERT INTO genres (id, genre)
 VALUES %s
+ON CONFLICT (id) DO UPDATE SET genre = EXCLUDED.genre
 """
 
 
@@ -59,41 +60,27 @@ def get(params):
     raise RuntimeError("RETRY TIMEOUT")
 
 
-def load(conn, extra=None):
-    page, total, saved = 1, 1, 0
-    while page <= min(total, 500): # 500 PAGE LIMIT
-        data = get({
-            "language": "en-US",
-            "sort_by": "id.desc",
-            "page": page,
-            **(extra or {}),
-        })
-        total = data["total_pages"]
-        rows = [
-            (
-                m["id"], m["name"]
-            )
-            for m in data["results"]
-        ]
-        if rows:
-            with conn.cursor() as cur:
-                execute_values(cur, UPSERT, rows)
-            conn.commit()
-            saved += len(rows)
-        print(f"Page {page}/{min(total, 500)}: {saved} movies saved", flush=True)
-        page += 1
-    return saved
+def load(conn):
+    data = get({"language": "en"})
+    rows = [(g["id"], g["name"]) for g in data["genres"]]
+    with conn.cursor() as cur:
+        execute_values(cur, UPSERT, rows)
+    conn.commit()
+    return len(rows)
 
 
 def main():
     # PostgreSQL connection (Supabase)
     conn = psycopg2.connect(DB_URL, connect_timeout=10)
-    with conn.cursor() as cur:
-        cur.execute(SCHEMA) # DB Schema
-    conn.commit()
-
-    # Close postgres connection
-    conn.close()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(SCHEMA) # DB Schema
+        conn.commit()
+        saved = load(conn)
+        print(f"{saved} genres saved", flush=True)
+    finally:
+        # Close postgres connection
+        conn.close()
 
 if __name__ == "__main__":
     main()
