@@ -1,0 +1,16 @@
+name: TMDB_API_ENVIRONMENT
+values:
+  - key: TMDB_API_READ_TOKEN
+    secret: true
+  - key: TMDD_API_KEY
+    secret: true
+  - key: DATABASE
+    value: ''
+  - key: USER
+    secret: true
+  - key: PASSWORD
+    secret: true
+  - key: SUPABASE_PASSWORD
+    secret: true
+  - key: DATABASE_URL
+    secret: true
