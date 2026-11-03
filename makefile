@@ -39,15 +39,15 @@ endif
 # pip does nothing for packages that are already current, installs the ones
 # that are missing, and upgrades the ones that are outdated.
 deps: venv
-	@echo Verifying python packages from requirements.txt:
+	$(info Verifying python packages from requirements.txt:)
 	$(PYTHON) -m pip install -q --upgrade --disable-pip-version-check -r requirements.txt
 
 movie:
-	@echo Loading in movies to DB:
+	$(info Loading in movies to DB:)
 	$(PYTHON) $(MOVIES)
 
 genre:
-	@echo Loading in genres to DB:
+	$(info Loading in genres to DB:)
 	$(PYTHON) $(GENRE)
 
 which:
