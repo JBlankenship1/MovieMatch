@@ -12,6 +12,25 @@
 
     <h1>Movie Practice</h1>
 
+    <!-- A button that pulls a random movie fsrom the database-->
+    <button type="button" onclick="showRandomMovie()">randomize</button>
+    <p id="random-movie" style="display: none;">random movie will appear here</p>
+    <script>
+    async function showRandomMovie() {
+        const randomMovie = await fetch('http://localhost:8000', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+
+        const data = await randomMovie.json();
+        const randomMovieElement = document.getElementById('random-movie');
+        randomMovieElement.innerText = `Random Movie: ${data.title}`;
+        randomMovieElement.style.display = 'block';
+    }
+    </script>
+
     <!-- TODO 2: Create an empty div with id="movie-container" -->
      <div id="movie-container">
 

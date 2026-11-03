@@ -4,7 +4,8 @@
 #You can also get the fastapi built in test page by running the server and going to 127.0.0.1:8000/docs
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from security import hash_password, verify_password
+from fastapi.middleware.cors import CORSMiddleware
+#from security import hash_password, verify_password
 
 import sys
 import os
@@ -19,6 +20,15 @@ def getRandomMovie():
 
 #create app
 app = FastAPI()
+
+#This lets the frontend talk to the backend while being in different folders.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allows all origins during development
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 class movie(BaseModel):
     movie_name: str = None
@@ -53,5 +63,5 @@ def get_item(item_id: int) -> dict:
 
 #gets random movie
 @app.get("/movies/random", response_model=dict)
-def get_random_movie() -> dict:
+async def get_random_movie() -> dict:
     return getRandomMovie()

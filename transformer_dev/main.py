@@ -4,7 +4,7 @@ import os
 import random 
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'db')))
-import TMDB_API
+import test_TMDB as TMDB_API
 
 
 print("Loading movies from TMDB API...")
@@ -16,10 +16,9 @@ movies = TMDB_API.print_movies(TMDB_API.data)
 
 #get a random movie name
 def getRandomMovie():
+    
     random_movie = random.choice(movies)
-    #print movie name
-    print("random movie name:", random_movie["title"])
-    return random_movie
+    return random_movie["title"]
 
 print("random movie:", getRandomMovie())
 
