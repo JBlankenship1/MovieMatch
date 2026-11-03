@@ -49,6 +49,11 @@ def root():
 def list_items(limit: int = 10):
     return movies[0:limit]
 
+#gets random movie
+@app.get("/movies/random", response_model=dict)
+async def get_random_movie() -> dict:
+    return {"title": main.getRandomMovie()}
+
 #gets the movie
 #see http response codes for errors
 #ex url: 8000/movies/123
@@ -64,4 +69,4 @@ def get_item(item_id: int) -> dict:
 #gets random movie
 @app.get("/movies/random", response_model=dict)
 async def get_random_movie() -> dict:
-    return getRandomMovie()
+    return {"title": main.getRandomMovie()}
