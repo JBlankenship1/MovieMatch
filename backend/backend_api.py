@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from password_security import hash_password, verify_password
 from authentication import create_access_token, verify_access_token
+from fastapi.middleware.cors import CORSMiddleware
 
 import sys
 import os
@@ -20,6 +21,15 @@ def getRandomMovie():
 
 #create app
 app = FastAPI()
+
+#This lets the frontend talk to the backend while being in different folders.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allows all origins during development
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 class movie(BaseModel):
     movie_name: str = None
@@ -40,6 +50,11 @@ def root():
 def list_items(limit: int = 10):
     return movies[0:limit]
 
+#gets random movie
+@app.get("/movies/random", response_model=dict)
+async def get_random_movie() -> dict:
+    return {"title": main.getRandomMovie()}
+
 #gets the movie
 #see http response codes for errors
 #ex url: 8000/movies/123
@@ -54,5 +69,5 @@ def get_item(item_id: int) -> dict:
 
 #gets random movie
 @app.get("/movies/random", response_model=dict)
-def get_random_movie() -> dict:
-    return getRandomMovie()
+async def get_random_movie() -> dict:
+    return {"title": main.getRandomMovie()}
