@@ -4,7 +4,8 @@
 #You can also get the fastapi built in test page by running the server and going to 127.0.0.1:8000/docs
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from security import hash_password, verify_password
+from password_security import hash_password, verify_password
+from authentication import create_access_token, verify_access_token
 
 import sys
 import os
