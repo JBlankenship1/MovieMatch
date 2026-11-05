@@ -1,3 +1,5 @@
+
+// placeholder code, will be altered by security team, just for basic functional login button
 const account = document.querySelector("#account");
 const dialog = document.querySelector("dialog");
 const input = dialog.querySelector("input");
