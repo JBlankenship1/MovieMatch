@@ -1,6 +1,54 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Randomize | MovieMatch</title><link rel="stylesheet" href="style.css"><script defer src="login.js"></script></head>
-<body><header><a class="logo" href="index.html">Movie<span>Match</span></a><nav aria-label="Pages"><a href="index.html" >Main</a><a href="randomize.html" aria-current="page">Randomize</a></nav><button id="account">Login</button></header>
-<main><small>MOVIEMATCH / RANDOMIZE</small><h1>Randomize.</h1><p>Your random movie pick will appear here.</p></main>
-<dialog><form><h2>Login</h2><label>Display name <input required maxlength="40" autofocus></label><p><button type="button" id="cancel">Cancel</button> <button>Login</button></p></form></dialog></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Page settings and browser-tab title -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Randomize | MovieMatch</title>
+
+    <!-- Shared styling and login behavior -->
+    <link rel="stylesheet" href="style.css">
+    <script src="login.js" defer></script>
+</head>
+
+<body>
+    <!-- Shared header: keep this consistent with index.html -->
+    <header>
+        <a class="logo" href="index.html">
+            Movie<span>Match</span>
+        </a>
+
+        <!-- Randomize is the active tab on this page -->
+        <nav aria-label="Pages">
+            <a href="index.html">Main</a>
+            <a href="randomize.html" aria-current="page">Randomize</a>
+        </nav>
+
+        <button id="account" type="button">Login</button>
+    </header>
+
+    <!-- Randomize page content: add movie selection controls here -->
+    <main>
+        <small>MOVIEMATCH / RANDOMIZE</small>
+        <h1>Randomize.</h1>
+        <p>Your random movie pick will appear here.</p>
+    </main>
+
+    <!-- Same login popup used on the Main page -->
+    <dialog aria-labelledby="login-title">
+        <form>
+            <h2 id="login-title">Login</h2>
+
+            <label>
+                Display name
+                <input type="text" required maxlength="40" autofocus>
+            </label>
+
+            <p>
+                <button id="cancel" type="button">Cancel</button>
+                <button type="submit">Login</button>
+            </p>
+        </form>
+    </dialog>
+</body>
+</html>
