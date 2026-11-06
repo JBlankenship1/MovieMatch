@@ -5,6 +5,7 @@ import random
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'db')))
 import test_TMDB as TMDB_API
+from supabase_query import query_table
 
 
 print("Loading movies from TMDB API...")
@@ -22,5 +23,19 @@ def getRandomMovie():
 
 print("random movie:", getRandomMovie())
 
+def testReq():
+    data, error = query_table(
+        table="genres",
+        columns=["id", "genre"],
+        filters="id > 10000",
+    )
 
+    if error:
+        print("Query failed:", error)
+    else:
+        print(f"Found {len(data)} genres with id > 10000:")
+        for row in data:
+            print(row)
+
+testReq()
 

@@ -1,6 +1,5 @@
-# To install requests package,        run python -m pip install requests
-# To install dotenv package,          run python -m pip install python-dotenv
-# To install psycopg2-binary package, run python -m pip install psycopg2-binary
+# Tests TMDB API connection and movie search.
+
 import requests
 import os
 from dotenv import load_dotenv

@@ -1,9 +1,4 @@
-# To install requests package,      run python -m pip install requests
-# To install dotenv package,          run python -m pip install python-dotenv
-# To install psycopg2-binary package, run python -m pip install psycopg2-binary
-# python -m venv .venv
-# UPDATE: Handeling with makefile ^
-
+# Fetches movie genres from TMDB and loads them into Supabase.
 import os
 import sys
 import time
@@ -17,11 +12,6 @@ from psycopg2.extras import execute_values
 load_dotenv()
 
 TOKEN = os.getenv("TMDB_API_READ_TOKEN")
-
-# --- DATABASE CONFIGURATION (Supabase Migration) ---
-# Previous local Docker fallback (commented out):
-# DB_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:11515/testdb")
-
 DB_URL = os.getenv("DATABASE_URL")
 
 if not TOKEN:

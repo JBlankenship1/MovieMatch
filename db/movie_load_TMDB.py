@@ -1,3 +1,4 @@
+# Fetches movies from TMDB and loads/upserts them into Supabase.
 # To install requests package,      run python -m pip install requests
 # To install dotenv package,          run python -m pip install python-dotenv
 # To install psycopg2-binary package, run python -m pip install psycopg2-binary

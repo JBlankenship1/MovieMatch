@@ -1,4 +1,4 @@
-# docker.yml
+# Local PostgreSQL Docker container setup (deprecated / unused).
 services:
   db:
     image: postgres:16
