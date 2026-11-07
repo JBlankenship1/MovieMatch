@@ -17,7 +17,7 @@
     <p id="random-movie" style="display: none;">random movie will appear here</p>
     <script>
     async function showRandomMovie() {
-        const randomMovie = await fetch('http://localhost:8000/movies/random', {
+        const randomMovie = await fetch('http://localhost:8000/api/movies/random', {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json'

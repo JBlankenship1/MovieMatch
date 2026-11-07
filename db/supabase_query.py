@@ -89,3 +89,16 @@ def query_table(
     finally:
         if conn:
             conn.close()
+
+#Using the supabase rpc function, return a random movie's entire row
+def fetch_random_movie(supabase_client):
+    try:
+        response = supabase_client.rpc('random_movie').execute()
+        
+        if response.data:
+            return response.data[0]
+        return None
+        
+    except Exception as e:
+        print(f"Error fetching random movie: {e}")
+        return None

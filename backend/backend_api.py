@@ -1,23 +1,53 @@
-#You'll need pip install fastapi
-#            pip install uvicorn
+#You'll need to run these:
+#             pip install supabase fastapi uvicorn python-dotenv
 #You can run the server with: uvicorn backend_api:app --reload
 #You can also get the fastapi built in test page by running the server and going to 127.0.0.1:8000/docs
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 from password_security import hash_password, verify_password
 from authentication import create_access_token, verify_access_token
 from fastapi.middleware.cors import CORSMiddleware
+from supabase import create_client, Client
+from dotenv import load_dotenv
+from typing import Optional
 
 import sys
 import os
 
+#FIXME: it shouldnt't be a transformer. Fix after things get renamed
+#Connects to the transformer.py file in the transformer_dev folder
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'transformer_dev')))
 import main
 
-movies = main.movies
+load_dotenv()           #Load environmental variables
+movies = main.movies    #Load movies from transformer
 
-def getRandomMovie():
-    return main.getRandomMovie()
+#Initialize a supabase client
+url = os.environ.get("FAKE_DATABASE_URL")
+key = os.environ.get("DATABASE_SECRET_KEY") 
+
+if not url or not key:
+    raise ValueError("Missing Supabase environment variables.")
+
+supabase: Client = create_client(url, key)
+
+#gets a random movie that passes through ML model folder
+#def getRandomMovie():
+#    return main.getRandomMovie()
+
+def testReq():
+    data, error = query_table(
+        table="genres",
+        columns=["id", "genre"],
+        filters="id > 10000",
+    )
+
+    if error:
+        print("Query failed:", error)
+    else:
+        print(f"Found {len(data)} genres with id > 10000:")
+        for row in data:
+            print(row)
 
 #create app
 app = FastAPI()
@@ -50,24 +80,60 @@ def root():
 def list_items(limit: int = 10):
     return movies[0:limit]
 
-#gets random movie
-@app.get("/movies/random", response_model=dict)
-async def get_random_movie() -> dict:
-    return {"title": main.getRandomMovie()}
+#Gets a random movie from ML model folder
+#@app.get("/movies/random", response_model=dict)
+#async def get_random_movie() -> dict:
+#    return {"title": main.getRandomMovie()}
 
-#gets the movie
-#see http response codes for errors
-#ex url: 8000/movies/123
-@app.get("/movies/{item_id}", response_model=dict)
-def get_item(item_id: int) -> dict:
-    #if we have that movie id, send it back!
-    for movie_item in movies:
-        if movie_item["id"] == item_id:
-            return movie_item
-    #if not, 404 error or we dont have it
-    raise HTTPException(status_code=404, detail="no movie :(")
+#Gets a random movie from database
+@app.get("/api/movies/random")
+def get_random_movie():
+    try:
+        #Calls 'get_random_movie' function in the database
+        response = supabase.rpc('get_random_movie').execute()
+        
+        if response.data:
+            return response.data[0]
+            
+        raise HTTPException(status_code=404, detail="No movies found.")
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
-#gets random movie
-@app.get("/movies/random", response_model=dict)
-async def get_random_movie() -> dict:
-    return {"title": main.getRandomMovie()}
+#Searches for a movie by parameters
+@app.get("/api/movies/search")
+def search_movies(
+    limit: int = Query(10, description="Number of movies to return"), #should eventually be adjustable number
+    genre: Optional[str] = None,
+    min_popularity: Optional[float] = None,
+    min_release_date: Optional[int] = None
+):
+    try:
+        #Initialize a query
+        query = supabase.table('movies').select('*')
+        
+        #Append to query by filters
+        if genre:
+            query = query.ilike('genre', f'%{genre}%')  # using ilike for case-insensitive matching
+            
+        if min_popularity is not None:
+            query = query.gte('popularity', min_popularity)
+            
+        if min_release_date:
+            #Depends on frontend implementation, but lets assume we are given YYYYMMDD for a release date
+            year = str(min_release_date)[0:4]
+            month = str(min_release_date)[4:6]
+            day = str(min_release_date)[6:8]
+            full_date = year + "-" + month + "-" + day
+            query = query.gte('release_date', full_date)
+            
+        #Sort by popularity and limit the results
+        response = query.order('popularity', desc=True).limit(limit).execute()
+        
+        if response.data:
+            return response.data
+            
+        return [] #Or return empty list if no movies match the filters
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
