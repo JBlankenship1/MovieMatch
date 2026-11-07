@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stage 3 Guided Drills</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 2rem; }
+        .drill { border: 1px solid #aaa; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+        .selected { font-weight: bold; text-decoration: underline; }
+        .button-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+    <h1>Stage 3 Guided Drills</h1>
+
+    <section class="drill">
+        <h2>Drill 1–2</h2>
+        <button id="hello-button" type="button">Click me</button>
+        <p id="hello-output">Nothing clicked yet.</p>
+    </section>
+
+    <section class="drill">
+        <h2>Drill 3–4</h2>
+        <div class="button-row">
+            <button class="movie-button" type="button" data-movie-id="101">Movie 101</button>
+            <button class="movie-button" type="button" data-movie-id="202">Movie 202</button>
+            <button class="movie-button" type="button" data-movie-id="303">Movie 303</button>
+        </div>
+        <p id="movie-output">No movie selected.</p>
+    </section>
+
+    <script src="03_GUIDED_DRILLS.js"></script>
+</body>
+</html>
