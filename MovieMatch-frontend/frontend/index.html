@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Page settings and browser-tab title -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Main | MovieMatch</title>
+
+    <!-- Both pages use the same styles and login behavior -->
+    <link rel="stylesheet" href="style.css">
+    <script src="login.js" defer></script>
+</head>
+
+<body>
+    <!-- Shared header: logo, page navigation, and account button -->
+    <header>
+        <a class="logo" href="index.html">
+            Movie<span>Match</span>
+        </a>
+
+        <!-- aria-current identifies the tab for this page -->
+        <nav aria-label="Pages">
+            <a href="index.html" aria-current="page">Main</a>
+            <a href="randomize.html">Randomize</a>
+        </nav>
+
+        <!-- JavaScript changes this text after login -->
+        <button id="account" type="button">Login</button>
+    </header>
+
+    <!-- Main page content: add your homepage elements here -->
+    <main>
+        <small>MOVIEMATCH / MAIN</small>
+        <h1>Find your next movie.</h1>
+        <p>Explore your movie recommendations here.</p>
+    </main>
+
+    <!-- Login popup: hidden until the account button is clicked -->
+    <dialog aria-labelledby="login-title">
+        <form>
+            <h2 id="login-title">Login</h2>
+
+            <label>
+                Display name
+                <input type="text" required maxlength="40" autofocus>
+            </label>
+
+            <p>
+                <button id="cancel" type="button">Cancel</button>
+                <button type="submit">Login</button>
+            </p>
+        </form>
+    </dialog>
+</body>
+</html>

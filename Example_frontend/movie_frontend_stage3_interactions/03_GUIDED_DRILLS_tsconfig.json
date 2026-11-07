@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "strict": true
+  },
+  "files": ["03_GUIDED_DRILLS.ts"]
+}
