@@ -4,6 +4,7 @@ python-dotenv
 
 # Database (Supabase / PostgreSQL)
 psycopg2-binary
+supabase
 
 # Authentication & security
 pwdlib[argon2]
