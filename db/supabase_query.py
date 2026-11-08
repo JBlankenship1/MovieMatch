@@ -1,4 +1,7 @@
 # Queries Supabase tables and returns rows as dictionaries.
+# To grab: from supabase_query import query_table
+
+
 """
 Ex:
     from db.supabase_query import query_table

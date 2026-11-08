@@ -36,7 +36,13 @@ A movie picker that takes personalized recommendations and returns a personalize
 Run the following commands using `make`:
 
 * `make deps` — Creates the `.venv` and installs/syncs all Python dependencies from `requirements.txt` using `uv`.
-* `make genre` — Loads movie genres from TMDB into Supabase.
 * `make movie` — Loads movies from TMDB into Supabase.
-* `make cloud` (or `make all`) — Runs `deps`, `genre`, and `movie` in order.
+* `make genre` — Loads movie genres from TMDB into Supabase and links movie-genre relationships.
+* `make users` — Seeds dummy users and userdata into Supabase.
+* `make cloud` (or `make all`) — Runs `deps`, `movie`, `genre`, and `users` in order.
 * `make which` — Displays the active Python executable path.
+
+---
+
+> **NOTE:** Need legal accreditation to TMDB in website.
+

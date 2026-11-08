@@ -12,6 +12,7 @@
 
 MOVIES  := db/movie_load_TMDB.py
 GENRE   := db/genres_load_TMDB.py
+USERS	:= db/dummy_users.py
 VENV    := .venv
 
 .PHONY: all cloud venv deps movie genre which
@@ -29,10 +30,10 @@ PYTHON ?= $(VENV_PY)
 export PYTHONUNBUFFERED := 1
 
 # Runs all commands
-all: deps genre movie
+all: venv deps movie genre users which
 
 # Supabase
-cloud: deps genre movie
+cloud: deps movie genre users
 
 # Creates .venv only if it isn't there yet (using uv)
 venv:
@@ -52,6 +53,10 @@ movie:
 genre:
 	$(info Loading in genres to DB:)
 	$(PYTHON) $(GENRE)
+
+users:
+	$(info Loading in dummy users to DB:)
+	$(PYTHON) $(USERS)
 
 which:
 	$(PYTHON) -c "import sys; print(sys.executable)"
