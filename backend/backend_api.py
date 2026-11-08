@@ -103,29 +103,43 @@ def get_random_movie():
 #Searches for a movie by parameters
 @app.get("/api/movies/search")
 def search_movies(
+    title: Optional[str] = Query(None, description="Title of the movie to search for"),
     limit: int = Query(10, description="Number of movies to return"), #should eventually be adjustable number
-    genre: Optional[str] = None,
-    min_popularity: Optional[float] = None,
-    min_release_date: Optional[int] = None
+    genres: Optional[list[int]] = Query(None, description="List of genre IDs to filter by"),
+    min_popularity: Optional[float] = Query(None, description="Minimum popularity score"),
+    min_release_date: Optional[int] = Query(None, description="Minimum release date (YYYYMMDD)"),
+    max_release_date: Optional[int] = Query(None, description="Maximum release date (YYYYMMDD)")
 ):
     try:
         #Initialize a query
         query = supabase.table('movies').select('*')
         
         #Append to query by filters
-        if genre:
-            query = query.ilike('genre', f'%{genre}%')  # using ilike for case-insensitive matching
+        if title:
+            query = query.ilike('title', title) #ilike for better matching
+        if genres:
+            #Expecting a list of genre id's. The user doesn't know these
+            #Convert to the format PostgREst wants '{1,2}'
+            array_string = "{" + ",".join(map(str, genres)) + "}"
             
+            #Finds all movies that have at least one of the genres in the list
+            query = query.ov('genre_ids', array_string)
         if min_popularity is not None:
             query = query.gte('popularity', min_popularity)
-            
         if min_release_date:
-            #Depends on frontend implementation, but lets assume we are given YYYYMMDD for a release date
+            #Depends on frontend implementation, but lets assume we are given integer YYYYMMDD for a release date
             year = str(min_release_date)[0:4]
             month = str(min_release_date)[4:6]
             day = str(min_release_date)[6:8]
             full_date = year + "-" + month + "-" + day
             query = query.gte('release_date', full_date)
+        if max_release_date:
+            #Depends on frontend implementation, but lets assume we are given integer YYYYMMDD for a release date
+            year = str(min_release_date)[0:4]
+            month = str(min_release_date)[4:6]
+            day = str(min_release_date)[6:8]
+            full_date = year + "-" + month + "-" + day
+            query = query.lte('release_date', full_date)
             
         #Sort by popularity and limit the results
         response = query.order('popularity', desc=True).limit(limit).execute()
@@ -137,3 +151,21 @@ def search_movies(
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+#Autocompletes movie names that user is currently typing
+@app.get("/api/movies/autocomplete")
+def autocomplete(partial_title: str):
+    try:
+        #Initialize a query
+        query = supabase.table('movies').select('title')
+
+        #Get the top 10 movies that contain the given string somewhere in its title
+        response = query.ilike('title', f'%{partial_title}%').limit(10).execute()
+
+        if response.data:
+            return response.data
+
+        return []
+
+    except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
