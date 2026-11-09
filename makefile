@@ -13,9 +13,10 @@
 MOVIES  := db/movie_load_TMDB.py
 GENRE   := db/genres_load_TMDB.py
 USERS	:= db/dummy_users.py
+WIPE	:= db/wipe_db_data.py
 VENV    := .venv
 
-.PHONY: all cloud venv deps movie genre which
+.PHONY: all cloud venv deps movie genre users wipe which
 
 ifeq ($(OS),Windows_NT)
     VENV_PY     := $(VENV)/Scripts/python.exe
@@ -58,5 +59,10 @@ users:
 	$(info Loading in dummy users to DB:)
 	$(PYTHON) $(USERS)
 
+wipe:
+	$(info Wiping all records across DB:)
+	$(PYTHON) $(WIPE)
+
 which:
 	$(PYTHON) -c "import sys; print(sys.executable)"
+
