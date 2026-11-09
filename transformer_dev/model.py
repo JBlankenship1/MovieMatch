@@ -1,1 +1,1 @@
-#configuring the model
+#configuring the modele
