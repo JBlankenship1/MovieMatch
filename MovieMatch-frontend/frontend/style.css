@@ -93,3 +93,12 @@ dialog::backdrop { background: #080b16bb; }
     background: #191d30;
     border-radius: 0.5rem;
 }
+
+/* Space between the criterion selector and its value input. */
+.criteria-value-container {
+    margin-top: 0.5rem;
+}
+
+.criteria-cell {
+    min-width: 185px;
+}

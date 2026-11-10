@@ -48,11 +48,11 @@
                 <thead>
                     <tr>
                         <th scope="col">Movie</th>
-                        <th scope="col">Actor</th>
-                        <th scope="col">Genre</th>
-                        <th scope="col">Minimum Rating</th>
-                        <th scope="col">Runtime</th>
-                        <th scope="col">Other</th>
+                        <th scope="col">Criteria 1</th>
+                        <th scope="col">Criteria 2</th>
+                        <th scope="col">Criteria 3</th>
+                        <th scope="col">Criteria 4</th>
+                        <th scope="col">Criteria 5</th>
                         <th scope="col">Actions</th>
                     </tr>
                 </thead>
@@ -72,6 +72,7 @@
     </form>
 
     <!-- Reusable template for each movie row. -->
+    <!-- JavaScript adds five selectable criteria cells to this row. -->
     <template id="movie-row-template">
         <tr>
             <td>
@@ -85,74 +86,7 @@
                 >
             </td>
 
-            <td>
-                <input
-                    name="actor"
-                    type="text"
-                    placeholder="Actor you liked"
-                    aria-label="Preferred actor"
-                    maxlength="200"
-                >
-            </td>
-
-            <td>
-                <select name="genre" aria-label="Preferred genre">
-                    <option value="">No preference</option>
-                    <option>Action</option>
-                    <option>Adventure</option>
-                    <option>Animation</option>
-                    <option>Comedy</option>
-                    <option>Crime</option>
-                    <option>Documentary</option>
-                    <option>Drama</option>
-                    <option>Family</option>
-                    <option>Fantasy</option>
-                    <option>History</option>
-                    <option>Horror</option>
-                    <option>Music</option>
-                    <option>Mystery</option>
-                    <option>Romance</option>
-                    <option>Science Fiction</option>
-                    <option>TV Movie</option>
-                    <option>Thriller</option>
-                    <option>War</option>
-                    <option>Western</option>
-                </select>
-            </td>
-
-            <td>
-                <select name="rating" aria-label="Minimum rating out of ten">
-                    <option value="">No preference</option>
-                    <option value="5">5+ / 10</option>
-                    <option value="6">6+ / 10</option>
-                    <option value="7">7+ / 10</option>
-                    <option value="8">8+ / 10</option>
-                    <option value="9">9+ / 10</option>
-                </select>
-            </td>
-
-            <td>
-                <input
-                    name="runtime"
-                    type="number"
-                    min="1"
-                    step="1"
-                    placeholder="Max minutes"
-                    aria-label="Maximum runtime in minutes"
-                >
-            </td>
-
-            <td>
-                <input
-                    name="other"
-                    type="text"
-                    placeholder="Example: tournament story"
-                    aria-label="Other preferences"
-                    maxlength="500"
-                >
-            </td>
-
-            <td>
+            <td class="row-actions">
                 <button class="remove-movie" type="button">
                     Remove
                 </button>
