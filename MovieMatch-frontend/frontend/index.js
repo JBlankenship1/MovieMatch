@@ -89,18 +89,15 @@ async function fetchSimilarMovies(movieTitle) {
         const movie_data = search_results[0];
 
         //And get its parts
-        const release_date = movie_data.release_date;
+        const release_date = new Date(movie_data.release_date).getFullYear();
         const language = movie_data.original_language;
         const isAdult = movie_data.adult;
         const genres = movie_data.genre_ids;
 
         //Calculate our date parametersas only within +- 5 years
-        let minDateParam = '';
-        let maxDateParam = '';
         if (release_date) {
-            const releaseYear = new Date(release_date).getFullYear();
-            minDateParam = `${releaseYear - 5}0101`;
-            maxDateParam = `${releaseYear + 5}1231`;
+            minDateParam = `${release_date-5}-01-01`;
+            maxDateParam = `${release_date+5}-01-01`;
         }
 
         //Construct the URL query parameters
@@ -118,11 +115,8 @@ async function fetchSimilarMovies(movieTitle) {
             genres.forEach(id => params.append('genres', id));
         }
 
-        //Fetch the similar movies
-        const fullUrl = `http://localhost:8000/api/movies/search?${params.toString()}`;
-        console.log("Fetching similar movies with URL:", fullUrl);
-        
-        const second_response = await fetch(fullUrl);
+        //Fetch the similar movies        
+        const second_response = await fetch(`http://localhost:8000/api/movies/search?${params.toString()}`);
         
         if (!second_response.ok) throw new Error('Second network response was not ok');
         
