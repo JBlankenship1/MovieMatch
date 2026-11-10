@@ -31,29 +31,135 @@
 
     <!-- Main page content: add your homepage elements here -->
     <main>
-        <small>MOVIEMATCH / MAIN</small>
-        <h1>Find your next movie.</h1>
-        <p>Explore your movie recommendations here.</p>
+    <h1>Find your next movie</h1>
 
-        <!-- Criteria for movie. All choices are optional and influence what movie will be given to user-->
-        <input type="checkbox">Use preferences?<br></input>
+    <p id="criteria-help">
+        Enter a movie you enjoy, then fill in the qualities you want
+        in your recommendations. Leave any unwanted criteria blank.
+        Add more movies to describe your preferences.
+    </p>
 
-        <!-- Find a movie by giving a similar movie-->
-        <div>
-            <label for="similar-movie-search">Choose from a similar movie:</label>
-            <input type="text" id="similar-movie-search" placeholder="Search movie by name..."></input>
-            <button id="similar-movie-button">Select Movie</button>
-            <div id="similar-search-results"></div>
+    <form id="recommendation-form" aria-describedby="criteria-help">
+        <!-- Scroll horizontally on smaller screens. -->
+        <div class="criteria-table-wrapper">
+            <table class="criteria-table">
+                <caption>Movies and your preferred criteria</caption>
+
+                <thead>
+                    <tr>
+                        <th scope="col">Movie</th>
+                        <th scope="col">Actor</th>
+                        <th scope="col">Genre</th>
+                        <th scope="col">Minimum Rating</th>
+                        <th scope="col">Runtime</th>
+                        <th scope="col">Other</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+
+                <!-- JavaScript inserts movie rows here. -->
+                <tbody id="movie-rows"></tbody>
+            </table>
         </div>
 
-        <p>Filters:<br></p>
-        <label for="genre-choice">Choose a genre:</label>
-        <input list="genres" id="genre-choice" name="genre" placeholder="Type to search...">
+        <div class="criteria-actions">
+            <button id="add-movie" type="button">+ Add Movie</button>
+            <button type="submit">Get Recommendations</button>
+        </div>
 
-        <!-- These are test inputs that should eventually be replaced our real data-->
-        <datalist id="movies"><option value="Sex in the Matrix"><option value="Sex in the Matrix 2"></datalist>
-        <datalist id="genres"><option value="Fantasy"><option value="Horror"></option></datalist>
-    </main>
+        <p id="criteria-status" role="status"></p>
+        <pre id="criteria-preview" hidden></pre>
+    </form>
+
+    <!-- Reusable template for each movie row. -->
+    <template id="movie-row-template">
+        <tr>
+            <td>
+                <input
+                    name="movie"
+                    type="text"
+                    placeholder="Example: Bloodsport"
+                    aria-label="Movie title"
+                    maxlength="200"
+                    required
+                >
+            </td>
+
+            <td>
+                <input
+                    name="actor"
+                    type="text"
+                    placeholder="Actor you liked"
+                    aria-label="Preferred actor"
+                    maxlength="200"
+                >
+            </td>
+
+            <td>
+                <select name="genre" aria-label="Preferred genre">
+                    <option value="">No preference</option>
+                    <option>Action</option>
+                    <option>Adventure</option>
+                    <option>Animation</option>
+                    <option>Comedy</option>
+                    <option>Crime</option>
+                    <option>Documentary</option>
+                    <option>Drama</option>
+                    <option>Family</option>
+                    <option>Fantasy</option>
+                    <option>History</option>
+                    <option>Horror</option>
+                    <option>Music</option>
+                    <option>Mystery</option>
+                    <option>Romance</option>
+                    <option>Science Fiction</option>
+                    <option>TV Movie</option>
+                    <option>Thriller</option>
+                    <option>War</option>
+                    <option>Western</option>
+                </select>
+            </td>
+
+            <td>
+                <select name="rating" aria-label="Minimum rating out of ten">
+                    <option value="">No preference</option>
+                    <option value="5">5+ / 10</option>
+                    <option value="6">6+ / 10</option>
+                    <option value="7">7+ / 10</option>
+                    <option value="8">8+ / 10</option>
+                    <option value="9">9+ / 10</option>
+                </select>
+            </td>
+
+            <td>
+                <input
+                    name="runtime"
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder="Max minutes"
+                    aria-label="Maximum runtime in minutes"
+                >
+            </td>
+
+            <td>
+                <input
+                    name="other"
+                    type="text"
+                    placeholder="Example: tournament story"
+                    aria-label="Other preferences"
+                    maxlength="500"
+                >
+            </td>
+
+            <td>
+                <button class="remove-movie" type="button">
+                    Remove
+                </button>
+            </td>
+        </tr>
+    </template>
+</main>
 
     <!-- Login popup: hidden until the account button is clicked -->
     <dialog aria-labelledby="login-title">
@@ -71,6 +177,6 @@
             </p>
         </form>
     </dialog>
-    <script src="index.js"></script>
+    <script src="criteria.js" defer></script>
 </body>
 </html>
