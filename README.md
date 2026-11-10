@@ -39,6 +39,7 @@ Run the following commands using `make`:
 * `make movie` — Loads movies from TMDB into Supabase.
 * `make genre` — Loads movie genres from TMDB into Supabase and links movie-genre relationships.
 * `make users` — Seeds dummy users and userdata into Supabase.
+* `make wipe` — Wipes all data from database tables while preserving schemas and relationships.
 * `make cloud` (or `make all`) — Runs `deps`, `movie`, `genre`, and `users` in order.
 * `make which` — Displays the active Python executable path.
 

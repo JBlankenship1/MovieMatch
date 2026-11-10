@@ -42,7 +42,7 @@ wrong_key_token = jwt.encode(
         "sub": "42",
         "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
     },
-    "wrong-secret-key",
+    "wrong-secret-key", # running it with this key will also give a warning for being below minimum recommended length of key 
     algorithm="HS256",
 )
 
@@ -52,4 +52,3 @@ except jwt.InvalidSignatureError:
     print("Wrong key token correctly rejected")
 else:
     print("FAILED: wrong key token was accepted")
-    

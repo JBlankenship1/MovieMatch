@@ -61,6 +61,48 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+# registers the login endpoint
+# login tells the FastAPI to validate incoming JSON using LoginRequest
+@app.post("/api/auth/login", response_model=TokenResponse)
+def login(credentials: LoginRequest):
+    response = (
+        supabase.table("users")
+        .select("id, username, password_hash")
+        .eq("username", credentials.username)
+        .limit(1)
+        .execute()
+    )
+
+    # for a failed authentication
+    # if no user is found
+    if not response.data:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password",
+        )
+
+    user = response.data[0]
+
+    # Uses verify_password helper to compare submitted password against stored hash
+    if not verify_password(credentials.password, user["password_hash"]):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password",
+        )
+
+    # creates a JWT for a verified user
+    token = create_access_token(str(user["id"]))
+
+    return TokenResponse(access_token=token)
+
 class movie(BaseModel):
     movie_name: str = None
     is_watched: bool = False
