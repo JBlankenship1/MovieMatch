@@ -8,12 +8,15 @@
 # make venv:  create the .venv virtual environment if it doesn't exist
 # make deps:  install/update Python packages (using uv)
 # make cloud: runs cloud instance (supabase) & python packages
+# make wipe:  deletes all records (preserves schema)
+# make drop:  drops all tables
 # make which: show which interpreter make is using
 
 MOVIES  := db/movie_load_TMDB.py
 GENRE   := db/genres_load_TMDB.py
 USERS	:= db/dummy_users.py
 WIPE	:= db/wipe_db_data.py
+DROP	:= db/drop_db_table.py
 VENV    := .venv
 
 .PHONY: all cloud venv deps movie genre users wipe which
@@ -62,6 +65,10 @@ users:
 wipe:
 	$(info Wiping all records across DB:)
 	$(PYTHON) $(WIPE)
+
+drop:
+	$(info Deleting all tables across DB:)
+	$(PYTHON) $(DROP)
 
 which:
 	$(PYTHON) -c "import sys; print(sys.executable)"
