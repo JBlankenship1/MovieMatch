@@ -69,7 +69,18 @@
                     
                     //Update UI with the result
                     titleEl.textContent = movieData.title || 'Movie Data Retrieved';
-                    jsonEl.textContent = JSON.stringify(movieData, null, 2);
+                
+                    // Display each field on its own line without JSON quotation marks.
+                    // Arrays, such as genre_ids, become a comma-separated list.
+                    jsonEl.textContent = Object.entries(movieData)
+                        .map(([key, value]) => {
+                            const displayValue = Array.isArray(value)
+                                ? value.join(", ")
+                                : value;
+
+                            return `${key}: ${displayValue}`;
+                    })
+                    .join("\n");
                     
                 } catch (error) {
                     titleEl.textContent = 'Connection Failed';
