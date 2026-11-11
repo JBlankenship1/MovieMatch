@@ -61,6 +61,48 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+# registers the login endpoint
+# login tells the FastAPI to validate incoming JSON using LoginRequest
+@app.post("/api/auth/login", response_model=TokenResponse)
+def login(credentials: LoginRequest):
+    response = (
+        supabase.table("users")
+        .select("id, username, password_hash")
+        .eq("username", credentials.username)
+        .limit(1)
+        .execute()
+    )
+
+    # for a failed authentication
+    # if no user is found
+    if not response.data:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password",
+        )
+
+    user = response.data[0]
+
+    # Uses verify_password helper to compare submitted password against stored hash
+    if not verify_password(credentials.password, user["password_hash"]):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password",
+        )
+
+    # creates a JWT for a verified user
+    token = create_access_token(str(user["id"]))
+
+    return TokenResponse(access_token=token)
+
 class movie(BaseModel):
     movie_name: str = None
     is_watched: bool = False
@@ -107,8 +149,8 @@ def search_movies(
     limit: int = Query(10, description="Number of movies to return"), #should eventually be adjustable number
     genres: Optional[list[int]] = Query(None, description="List of genre IDs to filter by"),
     min_popularity: Optional[float] = Query(None, description="Minimum popularity score"),
-    min_release_date: Optional[int] = Query(None, description="Minimum release date (YYYYMMDD)"),
-    max_release_date: Optional[int] = Query(None, description="Maximum release date (YYYYMMDD)")
+    min_release_date: Optional[str] = Query(None, description="Minimum release date (YYYY-MM-DD)"),
+    max_release_date: Optional[str] = Query(None, description="Maximum release date (YYYY-MM-DD)")
 ):
     try:
         #Initialize a query
@@ -127,19 +169,10 @@ def search_movies(
         if min_popularity is not None:
             query = query.gte('popularity', min_popularity)
         if min_release_date:
-            #Depends on frontend implementation, but lets assume we are given integer YYYYMMDD for a release date
-            year = str(min_release_date)[0:4]
-            month = str(min_release_date)[4:6]
-            day = str(min_release_date)[6:8]
-            full_date = year + "-" + month + "-" + day
-            query = query.gte('release_date', full_date)
+            #Depends on frontend implementation, but lets assume we are given string YYYY-MM-DD 
+            query = query.lte('release_date', min_release_date)
         if max_release_date:
-            #Depends on frontend implementation, but lets assume we are given integer YYYYMMDD for a release date
-            year = str(min_release_date)[0:4]
-            month = str(min_release_date)[4:6]
-            day = str(min_release_date)[6:8]
-            full_date = year + "-" + month + "-" + day
-            query = query.lte('release_date', full_date)
+            query = query.lte('release_date', max_release_date)
             
         #Sort by popularity and limit the results
         response = query.order('popularity', desc=True).limit(limit).execute()

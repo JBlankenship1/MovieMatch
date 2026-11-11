@@ -14,3 +14,97 @@ h1 { font-size: clamp(2.4rem,7vw,5rem); line-height: 1.05; margin: .3em 0; }
 dialog { border: 0; border-radius: .75rem; padding: 2rem; }
 dialog::backdrop { background: #080b16bb; }
 @media(max-width: 380px) { header { flex-wrap: wrap; } nav { order: 1; width: 100%; } }
+
+/* Criteria table layout */
+.criteria-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 2rem;
+}
+
+.criteria-table {
+    width: 100%;
+    min-width: 1200px;
+    border-collapse: collapse;
+}
+
+.criteria-table caption {
+    text-align: left;
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+}
+
+.criteria-table th,
+.criteria-table td {
+    padding: 0.75rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid #404660;
+}
+
+.criteria-table th {
+    background: #191d30;
+    color: #ffae85;
+}
+
+.criteria-cell {
+    min-width: 185px;
+}
+
+.criteria-table input,
+.criteria-table select {
+    width: 100%;
+    padding: 0.65rem;
+    border: 1px solid #59617f;
+    border-radius: 0.4rem;
+    background: #191d30;
+    color: #f4f3fa;
+    font: inherit;
+}
+
+.criteria-table input[name="movie"] {
+    min-width: 210px;
+}
+
+.criteria-value-container {
+    margin-top: 0.5rem;
+}
+
+.movie-status {
+    display: block;
+    margin-top: 0.4rem;
+}
+
+.criteria-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.criteria-actions button {
+    padding: 0.75rem 1rem;
+}
+
+.criteria-actions button[type="submit"] {
+    background: #ffae85;
+    color: #201620;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* Returned movie cards */
+#recommendation-results {
+    display: grid;
+    gap: 1rem;
+}
+
+.recommendation-card {
+    padding: 1.25rem;
+    background: #191d30;
+    border: 1px solid #404660;
+    border-radius: 0.6rem;
+}

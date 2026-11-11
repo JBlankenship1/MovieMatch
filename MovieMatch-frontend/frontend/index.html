@@ -9,6 +9,7 @@
     <!-- Both pages use the same styles and login behavior -->
     <link rel="stylesheet" href="style.css">
     <script src="login.js" defer></script>
+    <script src="index.js" defer></script>
 </head>
 
 <body>
@@ -31,29 +32,69 @@
 
     <!-- Main page content: add your homepage elements here -->
     <main>
-        <small>MOVIEMATCH / MAIN</small>
-        <h1>Find your next movie.</h1>
-        <p>Explore your movie recommendations here.</p>
+    <h1>Find your next movie</h1>
 
-        <!-- Criteria for movie. All choices are optional and influence what movie will be given to user-->
-        <input type="checkbox">Use preferences?<br></input>
+    <p id="criteria-help">
+        Enter a movie you enjoy, then fill in the qualities you want
+        in your recommendations. Leave any unwanted criteria blank.
+        Add more movies to describe your preferences.
+    </p>
 
-        <!-- Find a movie by giving a similar movie-->
-        <div>
-            <label for="similar-movie-search">Choose from a similar movie:</label>
-            <input type="text" id="similar-movie-search" placeholder="Search movie by name..."></input>
-            <button id="similar-movie-button">Select Movie</button>
-            <div id="similar-search-results"></div>
+    <form id="recommendation-form" aria-describedby="criteria-help">
+        <!-- Scroll horizontally on smaller screens. -->
+        <div class="criteria-table-wrapper">
+            <table class="criteria-table">
+                <caption>Movies and your preferred criteria</caption>
+
+                <thead>
+                    <tr>
+                        <th scope="col">Movie</th>
+                        <th scope="col">Criteria 1</th>
+                        <th scope="col">Criteria 2</th>
+                        <th scope="col">Criteria 3</th>
+                        <th scope="col">Criteria 4</th>
+                        <th scope="col">Criteria 5</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+
+                <!-- JavaScript inserts movie rows here. -->
+                <tbody id="movie-rows"></tbody>
+            </table>
         </div>
 
-        <p>Filters:<br></p>
-        <label for="genre-choice">Choose a genre:</label>
-        <input list="genres" id="genre-choice" name="genre" placeholder="Type to search...">
+        <div class="criteria-actions">
+            <button id="add-movie" type="button">+ Add Movie</button>
+            <button type="submit">Get Recommendations</button>
+        </div>
 
-        <!-- These are test inputs that should eventually be replaced our real data-->
-        <datalist id="movies"><option value="Sex in the Matrix"><option value="Sex in the Matrix 2"></datalist>
-        <datalist id="genres"><option value="Fantasy"><option value="Horror"></option></datalist>
-    </main>
+        <p id="criteria-status" role="status"></p>
+        <pre id="criteria-preview" hidden></pre>
+    </form>
+
+    <!-- Reusable template for each movie row. -->
+    <!-- JavaScript adds five selectable criteria cells to this row. -->
+    <template id="movie-row-template">
+        <tr>
+            <td>
+                <input
+                    name="movie"
+                    type="text"
+                    placeholder="Example: Bloodsport"
+                    aria-label="Movie title"
+                    maxlength="200"
+                    required
+                >
+            </td>
+
+            <td class="row-actions">
+                <button class="remove-movie" type="button">
+                    Remove
+                </button>
+            </td>
+        </tr>
+    </template>
+</main>
 
     <!-- Login popup: hidden until the account button is clicked -->
     <dialog aria-labelledby="login-title">
@@ -71,6 +112,5 @@
             </p>
         </form>
     </dialog>
-    <script src="index.js"></script>
 </body>
 </html>
