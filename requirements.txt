@@ -12,4 +12,5 @@ PyJWT
 
 # Backend API server
 fastapi
+pydantic
 uvicorn
