@@ -1,23 +1,29 @@
 # MovieMatch dev setup
 
+# Requirements: make (MSYS2 or choco install make), and uv:
+# Windows: powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+# Mac: curl -LsSf https://astral.sh/uv/install.sh | sh
+
 # make all:   runs all commands
 # make venv:  create the .venv virtual environment if it doesn't exist
-# make deps:  install/update Python packages
+# make deps:  install/update Python packages (using uv)
 # make cloud: runs cloud instance (supabase) & python packages
 # make which: show which interpreter make is using
 
 MOVIES  := db/movie_load_TMDB.py
 GENRE   := db/genres_load_TMDB.py
+USERS	:= db/dummy_users.py
+WIPE	:= db/wipe_db_data.py
 VENV    := .venv
 
-.PHONY: all cloud venv deps movie genre which
+.PHONY: all cloud venv deps movie genre users wipe which
 
 ifeq ($(OS),Windows_NT)
-    BOOT_PYTHON ?= python
     VENV_PY     := $(VENV)/Scripts/python.exe
+    UV          := $(USERPROFILE)/.local/bin/uv.exe
 else
-    BOOT_PYTHON ?= python3
     VENV_PY     := $(VENV)/bin/python
+    UV          := uv
 endif
 
 PYTHON ?= $(VENV_PY)
@@ -25,22 +31,21 @@ PYTHON ?= $(VENV_PY)
 export PYTHONUNBUFFERED := 1
 
 # Runs all commands
-all: deps genre movie
+all: venv deps movie genre users which
 
 # Supabase
-cloud: deps genre movie
+cloud: deps movie genre users
 
-# Creates .venv only if it isn't there yet
+# Creates .venv only if it isn't there yet (using uv)
 venv:
 ifeq ($(wildcard $(VENV_PY)),)
-	$(BOOT_PYTHON) -m venv $(VENV)
+	$(UV) venv $(VENV)
 endif
 
-# pip does nothing for packages that are already current, installs the ones
-# that are missing, and upgrades the ones that are outdated.
+# uv pip is fast and deterministic — installs exactly what's needed.
 deps: venv
-	$(info Verifying python packages from requirements.txt:)
-	$(PYTHON) -m pip install -q --upgrade --disable-pip-version-check -r requirements.txt
+	$(info Syncing python packages from requirements.txt:)
+	$(UV) pip install --python $(VENV_PY) -r requirements.txt
 
 movie:
 	$(info Loading in movies to DB:)
@@ -50,5 +55,14 @@ genre:
 	$(info Loading in genres to DB:)
 	$(PYTHON) $(GENRE)
 
+users:
+	$(info Loading in dummy users to DB:)
+	$(PYTHON) $(USERS)
+
+wipe:
+	$(info Wiping all records across DB:)
+	$(PYTHON) $(WIPE)
+
 which:
 	$(PYTHON) -c "import sys; print(sys.executable)"
+

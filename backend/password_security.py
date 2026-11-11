@@ -1,7 +1,7 @@
 from pwdlib import PasswordHash
 
 # basic pwdlib password hash set up
-password_hasher = PasswordHash.recommend()
+password_hasher = PasswordHash.recommended()
 
 def hash_password(password: str) -> str: # to register a user
     return password_hasher.hash(password)

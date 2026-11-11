@@ -1,66 +1,140 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <!-- Page settings and browser-tab title -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Randomize | MovieMatch</title>
 
-    <!-- Shared styling and login behavior -->
+    <!-- Shared styling -->
     <link rel="stylesheet" href="style.css">
+
+    <!-- Shared login behavior -->
     <script src="login.js" defer></script>
+
+    <!-- Randomize page behavior -->
     <script src="randomize.js" defer></script>
 </head>
 
 <body>
-    <!-- Shared header: keep this consistent with index.html -->
+
+    <!-- ========================================
+         Shared Header
+    ========================================= -->
+
     <header>
         <a class="logo" href="index.html">
             Movie<span>Match</span>
         </a>
 
-        <!-- Randomize is the active tab on this page -->
         <nav aria-label="Pages">
             <a href="index.html">Main</a>
-            <a href="randomize.html" aria-current="page">Randomize</a>
+
+            <a href="randomize.html" aria-current="page">
+                Randomize
+            </a>
+
+            <a href="favorites.html">
+                Favorites
+            </a>
         </nav>
 
-        <button id="account" type="button">Login</button>
+        <button id="account" type="button">
+            Login
+        </button>
     </header>
 
-    <!-- Randomize page content: add movie selection controls here -->
+
+    <!-- ========================================
+         Randomize Page
+    ========================================= -->
+
     <main>
+
         <small>MOVIEMATCH / RANDOMIZE</small>
+
         <h1>Randomize.</h1>
-        <!-- Connect the randomizer to this button using its ID. -->
-        <button id="randomize-button" type="button">
-        Random
-        </button>
-        <!-- Display the selected movie here. -->
 
-
-        
-        <p id="random-movie-output">
-            Your random movie pick will appear here.
+        <p>
+            Let MovieMatch choose a random movie for you.
         </p>
+
+
+        <!-- ========================================
+             Randomize Button
+        ========================================= -->
+
+        <button id="randomize-button" type="button">
+            Random
+        </button>
+
+
+        <!-- ========================================
+             Random Movie Result
+        ========================================= -->
+
+        <div id="result" class="card" style="display: none;">
+
+            <!-- Movie title returned by the backend -->
+            <h3 id="movie-title"></h3>
+
+            <!-- Error message shown if the request fails -->
+            <p
+                id="error-message"
+                style="color: red; display: none;">
+            </p>
+
+            <!-- Temporary development output -->
+            <p>
+                <strong>Raw JSON:</strong>
+            </p>
+
+            <pre id="raw-json"></pre>
+
+        </div>
 
     </main>
 
-    <!-- Same login popup used on the Main page -->
+
+    <!-- ========================================
+         Login Dialog
+    ========================================= -->
+
     <dialog aria-labelledby="login-title">
+
         <form>
-            <h2 id="login-title">Login</h2>
+
+            <h2 id="login-title">
+                Login
+            </h2>
 
             <label>
                 Display name
-                <input type="text" required maxlength="40" autofocus>
+
+                <input
+                    type="text"
+                    required
+                    maxlength="40"
+                    autofocus>
             </label>
 
             <p>
-                <button id="cancel" type="button">Cancel</button>
-                <button type="submit">Login</button>
+                <button
+                    id="cancel"
+                    type="button">
+                    Cancel
+                </button>
+
+                <button type="submit">
+                    Login
+                </button>
             </p>
+
         </form>
+
     </dialog>
+
 </body>
+
 </html>

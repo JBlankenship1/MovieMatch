@@ -22,6 +22,7 @@
         <nav aria-label="Pages">
             <a href="index.html" aria-current="page">Main</a>
             <a href="randomize.html">Randomize</a>
+            <a href="favorites.html">Favorites</a>
         </nav>
 
         <!-- JavaScript changes this text after login -->
@@ -33,6 +34,25 @@
         <small>MOVIEMATCH / MAIN</small>
         <h1>Find your next movie.</h1>
         <p>Explore your movie recommendations here.</p>
+
+        <!-- Criteria for movie. All choices are optional and influence what movie will be given to user-->
+        <input type="checkbox">Use preferences?<br></input>
+
+        <!-- Find a movie by giving a similar movie-->
+        <div>
+            <label for="similar-movie-search">Choose from a similar movie:</label>
+            <input type="text" id="similar-movie-search" placeholder="Search movie by name..."></input>
+            <button id="similar-movie-button">Select Movie</button>
+            <div id="similar-search-results"></div>
+        </div>
+
+        <p>Filters:<br></p>
+        <label for="genre-choice">Choose a genre:</label>
+        <input list="genres" id="genre-choice" name="genre" placeholder="Type to search...">
+
+        <!-- These are test inputs that should eventually be replaced our real data-->
+        <datalist id="movies"><option value="Sex in the Matrix"><option value="Sex in the Matrix 2"></datalist>
+        <datalist id="genres"><option value="Fantasy"><option value="Horror"></option></datalist>
     </main>
 
     <!-- Login popup: hidden until the account button is clicked -->
@@ -51,5 +71,6 @@
             </p>
         </form>
     </dialog>
+    <script src="index.js"></script>
 </body>
 </html>

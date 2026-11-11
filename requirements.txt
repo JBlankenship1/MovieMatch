@@ -1,3 +1,15 @@
+# HTTP & environment
 requests
 python-dotenv
+
+# Database (Supabase / PostgreSQL)
 psycopg2-binary
+supabase
+
+# Authentication & security
+pwdlib[argon2]
+PyJWT
+
+# Backend API server
+fastapi
+uvicorn
