@@ -1,35 +1,92 @@
 "use strict";
-//=======================
-//Randomize page elemnts
-//=======================
-// locate the random button from the html
+// ========================================
+// MovieMatch Randomize Page
+// ========================================
+// ========================================
+// Page Elements
+// ========================================
+// Randomize button
 const randomizeButton = document.getElementById("randomize-button");
-// find the paragraph where the selected movie will display
-const randomMovieOutput = document.getElementById("random-movie-output");
-// only add the behavior if both html elements are there
-if (randomizeButton && randomMovieOutput) {
-    randomizeButton.addEventListener("click", async () => {
-        // Let the user know a request is being made
-        randomMovieOutput.textContent = "Loading...";
-        try {
-            // Request a random movie from the FastAPI backend
-            const response = await fetch("http://127.0.0.1:8000/movies/random");
-            // HTTP responses like 404 or 500 do NOT automatically
-            // cause fetch() to throw an error, so check manually.
-            if (!response.ok) {
-                throw new Error(`HTTP error: ${response.status}`);
-            }
-            // Convert the JSON response into a JavaScript object
-            const movie = await response.json();
-            // Display the returned movie title
-            randomMovieOutput.textContent = movie.title;
+// Container that displays the returned movie
+const resultContainer = document.getElementById("result");
+// Movie title
+const movieTitle = document.getElementById("movie-title");
+// Error message
+const errorMessage = document.getElementById("error-message");
+// Temporary raw JSON output for development/debugging
+const rawJson = document.getElementById("raw-json");
+// ========================================
+// Fetch Random Movie
+// ========================================
+async function fetchRandomMovie() {
+    // Make sure all required HTML elements exist
+    if (!resultContainer ||
+        !movieTitle ||
+        !errorMessage ||
+        !rawJson) {
+        console.error("Randomize page is missing one or more required HTML elements.");
+        return;
+    }
+    // ========================================
+    // Reset the UI before making the request
+    // ========================================
+    resultContainer.style.display = "block";
+    movieTitle.textContent =
+        "Fetching movie...";
+    errorMessage.textContent = "";
+    errorMessage.style.display = "none";
+    rawJson.textContent = "";
+    try {
+        // ========================================
+        // Request Random Movie From Backend
+        // ========================================
+        const response = await fetch("http://localhost:8000/api/movies/random");
+        // fetch() does not automatically throw an error
+        // for HTTP errors such as 404 or 500.
+        if (!response.ok) {
+            throw new Error(`Backend returned status ${response.status}`);
         }
-        catch (error) {
-            // Show something useful instead of leaving "Loading..."
-            randomMovieOutput.textContent =
-                "Could not load a random movie.";
-            // Give developers more detail in the browser console
-            console.error("Random movie request failed:", error);
+        // ========================================
+        // Convert JSON Response Into Movie Object
+        // ========================================
+        const movieData = await response.json();
+        // ========================================
+        // Display Movie
+        // ========================================
+        movieTitle.textContent =
+            movieData.title || "Movie Data Retrieved";
+        // Temporary debugging output so we can see
+        // exactly what the backend returned.
+        rawJson.textContent =
+            JSON.stringify(movieData, null, 2);
+    }
+    catch (error) {
+        // ========================================
+        // Handle Request Failure
+        // ========================================
+        movieTitle.textContent =
+            "Connection Failed";
+        errorMessage.style.display =
+            "block";
+        // TypeScript does not automatically know
+        // that a caught value is an Error object.
+        if (error instanceof Error) {
+            errorMessage.textContent =
+                error.message;
         }
-    });
+        else {
+            errorMessage.textContent =
+                "An unknown error occurred.";
+        }
+        console.error("Random movie request failed:", error);
+    }
+}
+// ========================================
+// Randomize Button Event
+// ========================================
+if (randomizeButton) {
+    randomizeButton.addEventListener("click", fetchRandomMovie);
+}
+else {
+    console.error("Could not find the Randomize button.");
 }
