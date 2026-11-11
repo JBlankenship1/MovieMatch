@@ -93,14 +93,12 @@ def wipe_database():
         with conn.cursor() as cur:
             counts_after = get_counts(cur)
             for table, count in counts_after.items():
-                print(f"Table: {table}. Rows: {count}.\n")
+                print(f"Table: {table}. Rows: {count}.")
     finally:
         conn.close()
 
-
 def main():
     wipe_database()
-
 
 if __name__ == "__main__":
     main()

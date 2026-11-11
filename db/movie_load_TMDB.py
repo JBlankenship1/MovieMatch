@@ -31,21 +31,20 @@ CREATE TABLE IF NOT EXISTS movies (
     id INTEGER PRIMARY KEY,
     title TEXT NOT NULL,
     original_title TEXT,
-    release_date DATE,
-    overview TEXT,
-    popularity DOUBLE PRECISION,
-    vote_average DOUBLE PRECISION,
-    vote_count INTEGER,
-    original_language TEXT,
+    release_date DATE NOT NULL,
+    overview TEXT NOT NULL,
+    popularity DOUBLE PRECISION NOT NULL,
+    vote_average DOUBLE PRECISION NOT NULL,
+    vote_count INTEGER NOT NULL,
+    original_language TEXT NOT NULL,
     adult BOOLEAN,
-    poster_path TEXT,
-    genre_ids INTEGER[]
+    genre_ids INTEGER[] NOT NULL
 );
 """
 
 UPSERT = """
 INSERT INTO movies (id, title, original_title, release_date, overview, popularity,
-                    vote_average, vote_count, original_language, adult, poster_path, genre_ids)
+                    vote_average, vote_count, original_language, adult, genre_ids)
 VALUES %s
 ON CONFLICT (id) DO UPDATE SET
     title = EXCLUDED.title,
@@ -82,9 +81,10 @@ def load(conn, extra=None):
                 m.get("release_date") or None, m.get("overview"),
                 m.get("popularity"), m.get("vote_average"), m.get("vote_count"),
                 m.get("original_language"), m.get("adult"),
-                m.get("poster_path"), m.get("genre_ids"),
+                m.get("genre_ids"),
             )
             for m in data["results"]
+            if m.get("release_date")  # Skip movies with no release date
         ]
         if rows:
             with conn.cursor() as cur:
