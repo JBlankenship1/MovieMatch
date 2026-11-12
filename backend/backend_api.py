@@ -4,14 +4,15 @@
 #You can also get the fastapi built in test page by running the server and going to 127.0.0.1:8000/docs
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
-from .password_security import hash_password, verify_password
-from .authentication import create_access_token, verify_access_token
+from password_security import hash_password, verify_password            #removed period before password_security to get it working
+from authentication import create_access_token, verify_access_token     #same as above before authentication
 from fastapi.middleware.cors import CORSMiddleware
 from supabase import create_client, Client
 from dotenv import load_dotenv
 from typing import Optional
 import random
 import requests
+#from bugs import none
 
 import sys
 import os
