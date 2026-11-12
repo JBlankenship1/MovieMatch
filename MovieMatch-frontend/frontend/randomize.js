@@ -2,6 +2,27 @@
 // ========================================
 // MovieMatch Randomize Page
 // ========================================
+const genreNames = {
+    28: "Action",
+    12: "Adventure",
+    16: "Animation",
+    35: "Comedy",
+    80: "Crime",
+    99: "Documentary",
+    18: "Drama",
+    10751: "Family",
+    14: "Fantasy",
+    36: "History",
+    27: "Horror",
+    10402: "Music",
+    9648: "Mystery",
+    10749: "Romance",
+    878: "Science Fiction",
+    10770: "TV Movie",
+    53: "Thriller",
+    10752: "War",
+    37: "Western"
+};
 // ========================================
 // Page Elements
 // ========================================
@@ -9,56 +30,92 @@
 const randomizeButton = document.getElementById("randomize-button");
 // Container that displays the returned movie
 const resultContainer = document.getElementById("result");
+const moviePoster = document.getElementById("movie-poster");
 // Movie title
 const movieTitle = document.getElementById("movie-title");
+//movie year
+const movieYear = document.getElementById("movie-year");
+//movie rating
+const movieRating = document.getElementById("movie-rating");
+// movie overview
+const movieOverview = document.getElementById("movie-overview");
+const movieGenres = document.getElementById("movie-genres");
 // Error message
 const errorMessage = document.getElementById("error-message");
-// Temporary raw JSON output for development/debugging
-const rawJson = document.getElementById("raw-json");
 // ========================================
 // Fetch Random Movie
 // ========================================
 async function fetchRandomMovie() {
     // Make sure all required HTML elements exist
     if (!resultContainer ||
+        !moviePoster ||
         !movieTitle ||
-        !errorMessage ||
-        !rawJson) {
+        !movieYear ||
+        !movieRating ||
+        !movieGenres ||
+        !movieOverview ||
+        !errorMessage) {
         console.error("Randomize page is missing one or more required HTML elements.");
         return;
     }
     // ========================================
-    // Reset the UI before making the request
+    // Reset UI
     // ========================================
-    resultContainer.style.display = "block";
-    movieTitle.textContent =
-        "Fetching movie...";
+    resultContainer.style.display = "flex";
+    movieTitle.textContent = "Fetching movie...";
+    movieYear.textContent = "";
+    movieRating.textContent = "";
+    movieGenres.textContent = "";
+    movieOverview.textContent = "";
+    moviePoster.style.display = "none";
+    moviePoster.src = "";
+    moviePoster.alt = "";
     errorMessage.textContent = "";
     errorMessage.style.display = "none";
-    rawJson.textContent = "";
     try {
         // ========================================
         // Request Random Movie From Backend
         // ========================================
         const response = await fetch("http://localhost:8000/api/movies/random");
-        // fetch() does not automatically throw an error
-        // for HTTP errors such as 404 or 500.
         if (!response.ok) {
             throw new Error(`Backend returned status ${response.status}`);
         }
         // ========================================
-        // Convert JSON Response Into Movie Object
+        // Convert Response Into Movie Object
         // ========================================
         const movieData = await response.json();
         // ========================================
         // Display Movie
         // ========================================
         movieTitle.textContent =
-            movieData.title || "Movie Data Retrieved";
-        // Temporary debugging output so we can see
-        // exactly what the backend returned.
-        rawJson.textContent =
-            JSON.stringify(movieData, null, 2);
+            movieData.title;
+        if (movieData.release_date) {
+            movieYear.textContent =
+                `Released: ${movieData.release_date}`;
+        }
+        if (movieData.vote_average !== undefined) {
+            movieRating.textContent =
+                `Rating: ${movieData.vote_average.toFixed(1)} / 10`;
+        }
+        if (movieData.genre_ids) {
+            const genres = movieData.genre_ids
+                .map((genreId) => genreNames[genreId])
+                .filter((genreName) => genreName !== undefined);
+            movieGenres.textContent =
+                genres.join(" , ");
+        }
+        if (movieData.overview) {
+            movieOverview.textContent =
+                movieData.overview;
+        }
+        if (movieData.poster_path) {
+            moviePoster.src =
+                `https://image.tmdb.org/t/p/w500${movieData.poster_path}`;
+            moviePoster.alt =
+                `${movieData.title} poster`;
+            moviePoster.style.display =
+                "block";
+        }
     }
     catch (error) {
         // ========================================
@@ -68,8 +125,6 @@ async function fetchRandomMovie() {
             "Connection Failed";
         errorMessage.style.display =
             "block";
-        // TypeScript does not automatically know
-        // that a caught value is an Error object.
         if (error instanceof Error) {
             errorMessage.textContent =
                 error.message;

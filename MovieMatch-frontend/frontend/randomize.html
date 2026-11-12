@@ -24,12 +24,16 @@
     ========================================= -->
 
     <header>
+
         <a class="logo" href="index.html">
             Movie<span>Match</span>
         </a>
 
         <nav aria-label="Pages">
-            <a href="index.html">Main</a>
+
+            <a href="index.html">
+                Main
+            </a>
 
             <a href="randomize.html" aria-current="page">
                 Randomize
@@ -38,11 +42,13 @@
             <a href="favorites.html">
                 Favorites
             </a>
+
         </nav>
 
         <button id="account" type="button">
             Login
         </button>
+
     </header>
 
 
@@ -52,9 +58,13 @@
 
     <main>
 
-        <small>MOVIEMATCH / RANDOMIZE</small>
+        <small>
+            MOVIEMATCH / RANDOMIZE
+        </small>
 
-        <h1>Randomize.</h1>
+        <h1>
+            Randomize.
+        </h1>
 
         <p>
             Let MovieMatch choose a random movie for you.
@@ -71,29 +81,63 @@
 
 
         <!-- ========================================
-             Random Movie Result
+             Movie Result Card
         ========================================= -->
 
-        <div id="result" class="card" style="display: none;">
+        <div
+            id="result"
+            class="movie-result"
+            style="display: none;"
+        >
 
-            <!-- Movie title returned by the backend -->
-            <h3 id="movie-title"></h3>
+            <!-- Movie poster -->
+            <img
+                id="movie-poster"
+                class="movie-poster"
+                src=""
+                alt=""
+                style="display: none;"
+            >
 
-            <!-- Release year -->
-            <p id="movie-year"></p>
 
-            <!-- Movie Rating -->
-            <p id="movie-rating"></p>
+            <!-- ========================================
+                 Movie Information
+            ========================================= -->
 
-            <!-- Movie Description -->
-            <p id="movie-overview"></p>
+            <div class="movie-info">
 
-            <!-- Error message shown if the request fails -->
-            <p
-                id="error-message"
-                style="color: red; display: none;">
-            </p>
+                <!-- Movie title -->
+                <h2 id="movie-title"></h2>
 
+
+                <!-- Release date and rating -->
+                <div class="movie-meta">
+
+                    <span id="movie-year"></span>
+
+                    <span id="movie-rating"></span>
+
+                </div>
+
+
+                <!-- Movie genres -->
+                <p
+                    id="movie-genres"
+                    class="movie-genres">
+                </p>
+
+
+                <!-- Movie description -->
+                <p id="movie-overview"></p>
+
+
+                <!-- Error message -->
+                <p
+                    id="error-message"
+                    style="color: red; display: none;">
+                </p>
+
+            </div>
 
         </div>
 
@@ -113,16 +157,20 @@
             </h2>
 
             <label>
+
                 Display name
 
                 <input
                     type="text"
                     required
                     maxlength="40"
-                    autofocus>
+                    autofocus
+                >
+
             </label>
 
             <p>
+
                 <button
                     id="cancel"
                     type="button">
@@ -132,6 +180,7 @@
                 <button type="submit">
                     Login
                 </button>
+
             </p>
 
         </form>
