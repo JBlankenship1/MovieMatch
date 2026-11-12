@@ -22,6 +22,10 @@ import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'transformer_dev')))
 import main
 
+# Connects to the db folder for database helpers
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'db')))
+from get_poster_path import get_poster_path
+
 load_dotenv()           #Load environmental variables
 movies = main.movies    #Load movies from transformer
 
@@ -33,33 +37,6 @@ if not url or not key:
     raise ValueError("Missing Supabase environment variables.")
 
 supabase: Client = create_client(url, key)
-
-#=============================
-# TMDB Helper
-#=============================
-def get_tmdb_poster(movie_id: int):
-    token = os.getenv("TMDB_API_READ_TOKEN")
-
-    if not token:
-        return None
-
-    tmdb_url = f"https://api.themoviedb.org/3/movie/{movie_id}"
-
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "accept": "application/json"
-    }
-
-    response = requests.get(
-        tmdb_url,
-        headers=headers,
-        timeout=10
-    )
-
-    if response.ok:
-        movie_data = response.json()
-        return movie_data.get("poster_path")
-    return None
 #gets a random movie that passes through ML model folder
 #def getRandomMovie():
 #    return main.getRandomMovie()
@@ -200,7 +177,7 @@ def get_random_movie():
 
         movie = response.data[0]
 
-        movie["poster_path"] = get_tmdb_poster(movie["id"])
+        movie["poster_path"] = get_poster_path(movie["id"], supabase)
         return movie
 
     except HTTPException:
