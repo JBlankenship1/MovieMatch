@@ -1,112 +1,201 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <!-- Page settings and browser-tab title -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Randomize | MovieMatch</title>
 
-    <!-- Shared styling and login behavior -->
+    <!-- Shared styling -->
     <link rel="stylesheet" href="style.css">
+
+    <!-- Shared login behavior -->
     <script src="login.js" defer></script>
+
+    <!-- Randomize page behavior -->
+    <script src="randomize.js" defer></script>
 </head>
 
 <body>
-    <!-- Shared header: keep this consistent with index.html -->
+
+    <!-- ========================================
+         Shared Header
+    ========================================= -->
+
     <header>
+
         <a class="logo" href="index.html">
             Movie<span>Match</span>
         </a>
 
-        <!-- Randomize is the active tab on this page -->
         <nav aria-label="Pages">
-            <a href="index.html">Main</a>
-            <a href="randomize.html" aria-current="page">Randomize</a>
-            <a href="favorites.html">Favorites</a>
+
+            <a href="index.html">
+                Main
+            </a>
+
+            <a href="randomize.html" aria-current="page">
+                Randomize
+            </a>
+
+            <a href="favorites.html">
+                Favorites
+            </a>
+
         </nav>
 
-        <button id="account" type="button">Login</button>
+        <button id="account" type="button">
+            Login
+        </button>
+
     </header>
 
-    <!-- Randomize page content: add movie selection controls here -->
+
+    <!-- ========================================
+         Randomize Page
+    ========================================= -->
+
     <main>
-        <small>MOVIEMATCH / RANDOMIZE</small>
-        <h1>Randomize.</h1>
-        <!-- Connect the randomizer to this button using its ID. -->
+
+        <small>
+            MOVIEMATCH / RANDOMIZE
+        </small>
+
+        <h1>
+            Randomize.
+        </h1>
+
+        <p>
+            Let MovieMatch choose a random movie for you.
+        </p>
+
+
+        <!-- ========================================
+             Randomize Button
+        ========================================= -->
+
         <button id="randomize-button" type="button">
-        Random
+            Random
         </button>
-        <!-- Display the selected movie here. -->
-        <div id="result" class="card" style="display: none;">
-            <h3 id="movie-title"></h3>
-            <p id="error-message" style="color: red; display: none;"></p>
-            <p><strong>Raw JSON:</strong></p>
-            <pre id="raw-json"></pre>
+
+
+        <!-- ========================================
+             Movie Result Card
+        ========================================= -->
+
+        <div
+            id="result"
+            class="movie-result"
+            style="display: none;"
+        >
+
+            <!-- Movie poster -->
+            <img
+                id="movie-poster"
+                class="movie-poster"
+                src=""
+                alt=""
+                style="display: none;"
+            >
+
+
+            <!-- ========================================
+                 Movie Information
+            ========================================= -->
+
+            <div class="movie-info">
+
+                <!-- Movie title -->
+                <h2 id="movie-title"></h2>
+
+
+                <!-- Release date and rating -->
+                <div class="movie-meta">
+
+                    <span id="movie-year"></span>
+
+                    <span id="movie-rating"></span>
+
+                </div>
+
+
+                <!-- Movie genres -->
+                <p
+                    id="movie-genres"
+                    class="movie-genres">
+                </p>
+
+
+                <!-- Movie description -->
+                <p id="movie-overview"></p>
+
+
+                <!-- Error message -->
+                <p
+                    id="error-message"
+                    style="color: red; display: none;">
+                </p>
+
+            </div>
+
         </div>
 
-        <script>
-            document.getElementById('randomize-button').addEventListener('click', async () => {
-            const resultDiv = document.getElementById('result');
-            const titleEl = document.getElementById('movie-title');
-            const jsonEl = document.getElementById('raw-json');
-            const errorEl = document.getElementById('error-message');
-            
-            //Reset UI
-            titleEl.textContent = 'Fetching from database...';
-            jsonEl.textContent = '';
-            errorEl.style.display = 'none';
-            resultDiv.style.display = 'block';
-
-            try {
-                    //Calls get_random_movie endpoint
-                    const response = await fetch('http://localhost:8000/api/movies/random');
-                    
-                    if (!response.ok) {
-                        throw new Error(`Backend returned status: ${response.status}`);
-                    }
-                    
-                    const movieData = await response.json();
-                    
-                    //Update UI with the result
-                    titleEl.textContent = movieData.title || 'Movie Data Retrieved';
-                
-                    // Display each field on its own line without JSON quotation marks.
-                    // Arrays, such as genre_ids, become a comma-separated list.
-                    jsonEl.textContent = Object.entries(movieData)
-                        .map(([key, value]) => {
-                            const displayValue = Array.isArray(value)
-                                ? value.join(", ")
-                                : value;
-
-                            return `${key}: ${displayValue}`;
-                    })
-                    .join("\n");
-                    
-                } catch (error) {
-                    titleEl.textContent = 'Connection Failed';
-                    errorEl.textContent = error.message;
-                    errorEl.style.display = 'block';
-                }
-            });
-        </script>
-        <p>Your random movie pick will appear here.</p>
     </main>
 
-    <!-- Same login popup used on the Main page -->
+
+    <!-- ========================================
+         Login Dialog
+    ========================================= -->
+
     <dialog aria-labelledby="login-title">
+
         <form>
-            <h2 id="login-title">Login</h2>
+
+            <h2 id="login-title">
+                Login
+            </h2>
 
             <label>
-                Display name
-                <input type="text" required maxlength="40" autofocus>
+                Username
+
+                <input
+                    type="text"
+                    required
+                    maxlength="40"
+                    autofocus
+                >
+            </label>
+
+            <label>
+                Password
+
+                <input
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                >
             </label>
 
             <p>
-                <button id="cancel" type="button">Cancel</button>
-                <button type="submit">Login</button>
+
+                <button
+                    id="cancel"
+                    type="button">
+                    Cancel
+                </button>
+
+                <button type="submit">
+                    Login
+                </button>
+
             </p>
+
         </form>
+
     </dialog>
+
 </body>
+
 </html>
