@@ -4,12 +4,14 @@
 #You can also get the fastapi built in test page by running the server and going to 127.0.0.1:8000/docs
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
-from password_security import hash_password, verify_password
-from authentication import create_access_token, verify_access_token
+from .password_security import hash_password, verify_password
+from .authentication import create_access_token, verify_access_token
 from fastapi.middleware.cors import CORSMiddleware
 from supabase import create_client, Client
 from dotenv import load_dotenv
 from typing import Optional
+import random
+import requests
 
 import sys
 import os
@@ -31,6 +33,32 @@ if not url or not key:
 
 supabase: Client = create_client(url, key)
 
+#=============================
+# TMDB Helper
+#=============================
+def get_tmdb_poster(movie_id: int):
+    token = os.getenv("TMDB_API_READ_TOKEN")
+
+    if not token:
+        return None
+
+    tmdb_url = f"https://api.themoviedb.org/3/movie/{movie_id}"
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "accept": "application/json"
+    }
+
+    response = requests.get(
+        tmdb_url,
+        headers=headers,
+        timeout=10
+    )
+
+    if response.ok:
+        movie_data = response.json()
+        return movie_data.get("poster_path")
+    return None
 #gets a random movie that passes through ML model folder
 #def getRandomMovie():
 #    return main.getRandomMovie()
@@ -131,16 +159,57 @@ def list_items(limit: int = 10):
 @app.get("/api/movies/random")
 def get_random_movie():
     try:
-        #Calls 'get_random_movie' function in the database
-        response = supabase.rpc('get_random_movie').execute()
-        
-        if response.data:
-            return response.data[0]
-            
-        raise HTTPException(status_code=404, detail="No movies found.")
-    
+        # First query gets the number of movies in the table
+        count_response = (
+            supabase
+            .table("movies")
+            .select("id", count="exact")
+            .limit(1)
+            .execute()
+        )
+
+        movie_count = count_response.count
+
+        if not movie_count:
+            raise HTTPException(
+                status_code=404,
+                detail="No movies found."
+            )
+
+        # Pick a random row number
+        random_index = random.randint(
+            0,
+            movie_count - 1
+        )
+
+        # Request only that row
+        response = (
+            supabase
+            .table("movies")
+            .select("*")
+            .range(random_index, random_index)
+            .execute()
+        )
+
+        if not response.data:
+            raise HTTPException(
+                status_code=404,
+                detail="No movie found."
+            )
+
+        movie = response.data[0]
+
+        movie["poster_path"] = get_tmdb_poster(movie["id"])
+        return movie
+
+    except HTTPException:
+        raise
+
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
 #Searches for a movie by parameters
 @app.get("/api/movies/search")
