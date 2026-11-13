@@ -72,6 +72,11 @@
         <pre id="criteria-preview" hidden></pre>
     </form>
 
+<section id="recommendations" hidden>
+    <h2>Your Recommendations</h2>
+    <div id="recommendation-results" aria-live="polite"></div>
+</section>
+
     <!-- Reusable template for each movie row. -->
     <!-- JavaScript adds five selectable criteria cells to this row. -->
     <template id="movie-row-template">
@@ -85,6 +90,8 @@
                     maxlength="200"
                     required
                 >
+                <datalist></datalist>
+                <p class="movie-status" role="status"></p>
             </td>
 
             <td class="row-actions">
@@ -102,13 +109,8 @@
             <h2 id="login-title">Login</h2>
 
             <label>
-                Username
+                Display name
                 <input type="text" required maxlength="40" autofocus>
-            </label>
-
-            <label>
-                Password
-                <input name="password" type="password" autocomplete="current-password" required>
             </label>
 
             <p>
