@@ -14,3 +14,7 @@ PyJWT
 fastapi
 pydantic
 uvicorn
+
+# Machine Learning / Recommender
+torch
+
