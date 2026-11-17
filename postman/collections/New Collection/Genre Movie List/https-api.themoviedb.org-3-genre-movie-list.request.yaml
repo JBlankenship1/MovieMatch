@@ -1,0 +1,12 @@
+$kind: http-request
+name: https://api.themoviedb.org/3/genre/movie/list
+description: ""
+url: https://api.themoviedb.org/3/genre/movie/list?language=en
+method: GET
+queryParams:
+  language: en
+auth:
+  type: bearer
+  credentials:
+    token: ""
+order: 1000
