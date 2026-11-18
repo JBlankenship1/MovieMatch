@@ -1,62 +1,203 @@
 * { box-sizing: border-box; }
-body { margin: 0; font: 1rem/1.5 system-ui,sans-serif; background: #101321; color: #f4f3fa; }
-header { position: sticky; top: 0; display: flex; align-items: center; gap: clamp(.5rem,3vw,3rem); padding: 1rem 4vw; background: #191d30; border-bottom: 1px solid #404660; }
-a { color: inherit; text-decoration: none; }
-.logo { font-weight: 900; letter-spacing: -.05em; }
-.logo span, small { color: #ffae85; }
-nav { display: flex; gap: .8rem; }
-nav a[aria-current] { border-bottom: 2px solid #ffae85; }
-button, input { font: inherit; }
-button { cursor: pointer; border: 0; border-radius: .4rem; padding: .35rem .65rem; }
-#account { margin-left: auto; background: #ffae85; color: #201620; }
-main { max-width: 65rem; margin: 12vh auto; padding: 0 5vw; }
-h1 { font-size: clamp(2.4rem,7vw,5rem); line-height: 1.05; margin: .3em 0; }
-dialog { border: 0; border-radius: .75rem; padding: 2rem; }
-dialog::backdrop { background: #080b16bb; }
+
+body {
+    margin: 0;
+    font: 1rem/1.5 system-ui, sans-serif;
+    background: #101321;
+    color: #f4f3fa;
+}
+
+header {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: clamp(.5rem, 3vw, 3rem);
+    padding: 1rem 4vw;
+    background: #191d30;
+    border-bottom: 1px solid #404660;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.logo {
+    font-weight: 900;
+    letter-spacing: -.05em;
+}
+
+.logo span,
+small {
+    color: #ffae85;
+}
+
+nav {
+    display: flex;
+    gap: .8rem;
+}
+
+nav a[aria-current] {
+    border-bottom: 2px solid #ffae85;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: 0;
+    border-radius: .4rem;
+    padding: .35rem .65rem;
+}
+
+#account {
+    margin-left: auto;
+    background: #ffae85;
+    color: #201620;
+}
+
+main {
+    max-width: 65rem;
+    margin: 12vh auto;
+    padding: 0 5vw;
+}
+
+h1 {
+    font-size: clamp(2.4rem, 7vw, 5rem);
+    line-height: 1.05;
+    margin: .3em 0;
+}
+
+dialog {
+    border: 0;
+    border-radius: .75rem;
+    padding: 2rem;
+}
+
+dialog::backdrop {
+    background: #080b16bb;
+}
+
 dialog label {
     display: block;
     margin-bottom: 1rem;
 }
-@media(max-width: 380px) { header { flex-wrap: wrap; } nav { order: 1; width: 100%; } }
 
-/* Criteria table layout */
-.criteria-table-wrapper {
-    width: 100%;
-    overflow-x: auto;
+@media(max-width: 650px) {
+
+    .recommendation-card {
+        flex-direction: column;
+    }
+
+    .recommendation-poster {
+        width: 180px;
+    }
+}
+
+
+/* ========================================
+   Movie Criteria Cards
+======================================== */
+
+.movie-card-list {
+    display: grid;
+    gap: 1.5rem;
     margin-top: 2rem;
 }
 
-.criteria-table {
-    width: 100%;
-    min-width: 1200px;
-    border-collapse: collapse;
+.movie-card {
+    padding: 1.25rem;
+    background: #191d30;
+    border: 1px solid #404660;
+    border-radius: 0.6rem;
 }
 
-.criteria-table caption {
-    text-align: left;
-    margin-bottom: 0.75rem;
+.movie-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.movie-card-title {
+    margin: 0;
+}
+
+
+/* ========================================
+   Movie Search
+======================================== */
+
+.movie-search-group {
+    margin-bottom: 1.25rem;
+}
+
+.movie-search-label {
+    display: block;
     font-weight: 600;
 }
 
-.criteria-table th,
-.criteria-table td {
-    padding: 0.75rem;
-    text-align: left;
-    vertical-align: top;
-    border-bottom: 1px solid #404660;
-}
-
-.criteria-table th {
+.movie-search-label input {
+    display: block;
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.65rem;
+    border: 1px solid #59617f;
+    border-radius: 0.4rem;
     background: #191d30;
-    color: #ffae85;
+    color: #f4f3fa;
+    font: inherit;
 }
 
-.criteria-cell {
-    min-width: 185px;
+.movie-status {
+    display: block;
+    margin-top: 0.4rem;
 }
 
-.criteria-table input,
-.criteria-table select {
+
+/* ========================================
+   Criteria Section
+======================================== */
+
+.criteria-section {
+    padding-top: 1rem;
+    border-top: 1px solid #404660;
+}
+
+.criteria-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.criteria-header h3 {
+    margin: 0;
+}
+
+.criteria-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(185px, 1fr)
+    );
+    gap: 1rem;
+}
+
+.criteria-item {
+    padding: 0.75rem;
+    border: 1px solid #404660;
+    border-radius: 0.4rem;
+}
+
+.criteria-item select,
+.criteria-item input {
     width: 100%;
     padding: 0.65rem;
     border: 1px solid #59617f;
@@ -66,18 +207,22 @@ dialog label {
     font: inherit;
 }
 
-.criteria-table input[name="movie"] {
-    min-width: 210px;
-}
-
 .criteria-value-container {
     margin-top: 0.5rem;
 }
 
-.movie-status {
-    display: block;
-    margin-top: 0.4rem;
+.remove-criterion {
+    margin-top: 0.5rem;
 }
+
+.add-criterion {
+    padding: 0.65rem 0.9rem;
+}
+
+
+/* ========================================
+   Form Actions
+======================================== */
 
 .criteria-actions {
     display: flex;
@@ -100,17 +245,44 @@ button:disabled {
     cursor: wait;
 }
 
-/* Returned movie cards */
+
+/* ========================================
+   Returned Movie Cards
+======================================== */
+
+#recommendations {
+    margin-top: 2rem;
+}
+
 #recommendation-results {
     display: grid;
     gap: 1rem;
 }
 
 .recommendation-card {
+    display: flex;
+    gap: 1.5rem;
+    align-items: flex-start;
+
     padding: 1.25rem;
+
     background: #191d30;
     border: 1px solid #404660;
     border-radius: 0.6rem;
+}
+
+.recommendation-poster {
+    width: 140px;
+    flex-shrink: 0;
+    border-radius: 0.5rem;
+}
+
+.recommendation-info {
+    flex: 1;
+}
+
+.recommendation-info h3 {
+    margin-top: 0;
 }
 
 /* ========================================
@@ -153,7 +325,6 @@ button:disabled {
 .movie-meta {
     display: flex;
     gap: 1.5rem;
-
     margin-bottom: 1rem;
 }
 
@@ -164,4 +335,25 @@ button:disabled {
 #movie-overview {
     margin-bottom: 0;
     line-height: 1.6;
+}
+
+
+/* ========================================
+   Responsive Criteria Layout
+======================================== */
+
+@media(max-width: 650px) {
+
+    .criteria-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .criteria-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .movie-card-header {
+        align-items: flex-start;
+    }
 }
