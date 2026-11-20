@@ -1,5 +1,5 @@
 #You'll need to run these:
-#             pip install supabase fastapi uvicorn python-dotenv
+# RUN: make deps to install/update ALL packages
 #You can run the server with: uvicorn backend_api:app --reload
 #You can also get the fastapi built in test page by running the server and going to 127.0.0.1:8000/docs
 from fastapi import FastAPI, HTTPException, Query
