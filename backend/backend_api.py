@@ -1,15 +1,18 @@
 #You'll need to run these:
-#             pip install supabase fastapi uvicorn python-dotenv
+# RUN: make deps to install/update ALL packages
 #You can run the server with: uvicorn backend_api:app --reload
 #You can also get the fastapi built in test page by running the server and going to 127.0.0.1:8000/docs
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
-from password_security import hash_password, verify_password
-from authentication import create_access_token, verify_access_token
+from password_security import hash_password, verify_password            #removed period before password_security to get it working
+from authentication import create_access_token, verify_access_token     #same as above before authentication
 from fastapi.middleware.cors import CORSMiddleware
 from supabase import create_client, Client
 from dotenv import load_dotenv
 from typing import Optional
+import random
+import requests
+#from bugs import none
 
 import sys
 import os
@@ -18,6 +21,10 @@ import os
 #Connects to the transformer.py file in the transformer_dev folder
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'transformer_dev')))
 import main
+
+# Connects to the db folder for database helpers
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'db')))
+from get_poster_path import get_poster_path
 
 load_dotenv()           #Load environmental variables
 movies = main.movies    #Load movies from transformer
@@ -30,7 +37,6 @@ if not url or not key:
     raise ValueError("Missing Supabase environment variables.")
 
 supabase: Client = create_client(url, key)
-
 #gets a random movie that passes through ML model folder
 #def getRandomMovie():
 #    return main.getRandomMovie()
@@ -61,6 +67,48 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+# registers the login endpoint
+# login tells the FastAPI to validate incoming JSON using LoginRequest
+@app.post("/api/auth/login", response_model=TokenResponse)
+def login(credentials: LoginRequest):
+    response = (
+        supabase.table("users")
+        .select("id, username, password_hash")
+        .eq("username", credentials.username)
+        .limit(1)
+        .execute()
+    )
+
+    # for a failed authentication
+    # if no user is found
+    if not response.data:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password",
+        )
+
+    user = response.data[0]
+
+    # Uses verify_password helper to compare submitted password against stored hash
+    if not verify_password(credentials.password, user["password_hash"]):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password",
+        )
+
+    # creates a JWT for a verified user
+    token = create_access_token(str(user["id"]))
+
+    return TokenResponse(access_token=token)
+
 class movie(BaseModel):
     movie_name: str = None
     is_watched: bool = False
@@ -89,16 +137,57 @@ def list_items(limit: int = 10):
 @app.get("/api/movies/random")
 def get_random_movie():
     try:
-        #Calls 'get_random_movie' function in the database
-        response = supabase.rpc('get_random_movie').execute()
-        
-        if response.data:
-            return response.data[0]
-            
-        raise HTTPException(status_code=404, detail="No movies found.")
-    
+        # First query gets the number of movies in the table
+        count_response = (
+            supabase
+            .table("movies")
+            .select("id", count="exact")
+            .limit(1)
+            .execute()
+        )
+
+        movie_count = count_response.count
+
+        if not movie_count:
+            raise HTTPException(
+                status_code=404,
+                detail="No movies found."
+            )
+
+        # Pick a random row number
+        random_index = random.randint(
+            0,
+            movie_count - 1
+        )
+
+        # Request only that row
+        response = (
+            supabase
+            .table("movies")
+            .select("*")
+            .range(random_index, random_index)
+            .execute()
+        )
+
+        if not response.data:
+            raise HTTPException(
+                status_code=404,
+                detail="No movie found."
+            )
+
+        movie = response.data[0]
+
+        movie["poster_path"] = get_poster_path(movie["id"], supabase)
+        return movie
+
+    except HTTPException:
+        raise
+
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
 #Searches for a movie by parameters
 @app.get("/api/movies/search")
@@ -107,8 +196,8 @@ def search_movies(
     limit: int = Query(10, description="Number of movies to return"), #should eventually be adjustable number
     genres: Optional[list[int]] = Query(None, description="List of genre IDs to filter by"),
     min_popularity: Optional[float] = Query(None, description="Minimum popularity score"),
-    min_release_date: Optional[int] = Query(None, description="Minimum release date (YYYYMMDD)"),
-    max_release_date: Optional[int] = Query(None, description="Maximum release date (YYYYMMDD)")
+    min_release_date: Optional[str] = Query(None, description="Minimum release date (YYYY-MM-DD)"),
+    max_release_date: Optional[str] = Query(None, description="Maximum release date (YYYY-MM-DD)")
 ):
     try:
         #Initialize a query
@@ -127,19 +216,10 @@ def search_movies(
         if min_popularity is not None:
             query = query.gte('popularity', min_popularity)
         if min_release_date:
-            #Depends on frontend implementation, but lets assume we are given integer YYYYMMDD for a release date
-            year = str(min_release_date)[0:4]
-            month = str(min_release_date)[4:6]
-            day = str(min_release_date)[6:8]
-            full_date = year + "-" + month + "-" + day
-            query = query.gte('release_date', full_date)
+            #Depends on frontend implementation, but lets assume we are given string YYYY-MM-DD 
+            query = query.lte('release_date', min_release_date)
         if max_release_date:
-            #Depends on frontend implementation, but lets assume we are given integer YYYYMMDD for a release date
-            year = str(min_release_date)[0:4]
-            month = str(min_release_date)[4:6]
-            day = str(min_release_date)[6:8]
-            full_date = year + "-" + month + "-" + day
-            query = query.lte('release_date', full_date)
+            query = query.lte('release_date', max_release_date)
             
         #Sort by popularity and limit the results
         response = query.order('popularity', desc=True).limit(limit).execute()

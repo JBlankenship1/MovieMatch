@@ -1,76 +1,311 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <!-- Page settings and browser-tab title -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Main | MovieMatch</title>
 
-    <!-- Both pages use the same styles and login behavior -->
+    <!-- Shared styles -->
     <link rel="stylesheet" href="style.css">
+
+    <!-- Shared login behavior -->
     <script src="login.js" defer></script>
+
+    <!-- Main page behavior -->
+    <script src="index.js" defer></script>
 </head>
 
 <body>
-    <!-- Shared header: logo, page navigation, and account button -->
+
+    <!-- ========================================
+         Header
+    ======================================== -->
+
     <header>
+
         <a class="logo" href="index.html">
             Movie<span>Match</span>
         </a>
 
-        <!-- aria-current identifies the tab for this page -->
         <nav aria-label="Pages">
-            <a href="index.html" aria-current="page">Main</a>
-            <a href="randomize.html">Randomize</a>
-            <a href="favorites.html">Favorites</a>
+            <a href="index.html" aria-current="page">
+                Main
+            </a>
+
+            <a href="randomize.html">
+                Randomize
+            </a>
+
+            <a href="favorites.html">
+                Favorites
+            </a>
         </nav>
 
-        <!-- JavaScript changes this text after login -->
-        <button id="account" type="button">Login</button>
+        <button id="account" type="button">
+            Login
+        </button>
+
     </header>
 
-    <!-- Main page content: add your homepage elements here -->
+
+    <!-- ========================================
+         Main Content
+    ======================================== -->
+
     <main>
-        <small>MOVIEMATCH / MAIN</small>
-        <h1>Find your next movie.</h1>
-        <p>Explore your movie recommendations here.</p>
 
-        <!-- Criteria for movie. All choices are optional and influence what movie will be given to user-->
-        <input type="checkbox">Use preferences?<br></input>
+        <small>
+            MOVIEMATCH / MAIN
+        </small>
 
-        <!-- Find a movie by giving a similar movie-->
-        <div>
-            <label for="similar-movie-search">Choose from a similar movie:</label>
-            <input type="text" id="similar-movie-search" placeholder="Search movie by name..."></input>
-            <button id="similar-movie-button">Select Movie</button>
-            <div id="similar-search-results"></div>
-        </div>
+        <h1>
+            Find your next movie.
+        </h1>
 
-        <p>Filters:<br></p>
-        <label for="genre-choice">Choose a genre:</label>
-        <input list="genres" id="genre-choice" name="genre" placeholder="Type to search...">
+        <p id="criteria-help">
+            Enter a movie you enjoy, then choose the qualities
+            you want in your recommendations.
+            Add more movies to better describe your preferences.
+        </p>
 
-        <!-- These are test inputs that should eventually be replaced our real data-->
-        <datalist id="movies"><option value="Sex in the Matrix"><option value="Sex in the Matrix 2"></datalist>
-        <datalist id="genres"><option value="Fantasy"><option value="Horror"></option></datalist>
+
+        <!-- ========================================
+             Recommendation Form
+        ======================================== -->
+
+        <form
+            id="recommendation-form"
+            aria-describedby="criteria-help"
+        >
+
+            <!--
+                JavaScript inserts movie cards here.
+            -->
+            <div
+                id="movie-rows"
+                class="movie-card-list"
+            >
+            </div>
+
+
+            <!-- ========================================
+                 Main Form Actions
+            ======================================== -->
+
+            <div class="criteria-actions">
+
+                <button
+                    id="add-movie"
+                    type="button"
+                >
+                    + Add Movie
+                </button>
+
+                <button type="submit">
+                    Get Recommendations
+                </button>
+
+            </div>
+
+
+            <!--
+                Status messages such as:
+                "Finding matching movies..."
+                "Found 10 matching movies."
+            -->
+            <p
+                id="criteria-status"
+                role="status"
+            >
+            </p>
+
+
+            <!--
+                Kept for compatibility with the previous page.
+                Can be removed later if we confirm it is unused.
+            -->
+            <pre
+                id="criteria-preview"
+                hidden
+            >
+            </pre>
+
+        </form>
+
+
+        <!-- ========================================
+             Recommendation Results
+        ======================================== -->
+
+        <section
+            id="recommendations"
+            hidden
+        >
+
+            <h2>
+                Your Recommendations
+            </h2>
+
+            <div
+                id="recommendation-results"
+                aria-live="polite"
+            >
+            </div>
+
+        </section>
+
+
+        <!-- ========================================
+             Reusable Movie Card Template
+        ======================================== -->
+
+        <template id="movie-row-template">
+
+            <article class="movie-card">
+
+                <!-- ========================================
+                     Movie Card Header
+                ======================================== -->
+
+                <div class="movie-card-header">
+
+                    <h2 class="movie-card-title">
+                        Movie
+                    </h2>
+
+                    <button
+                        class="remove-movie"
+                        type="button"
+                    >
+                        Remove
+                    </button>
+
+                </div>
+
+
+                <!-- ========================================
+                     Movie Search
+                ======================================== -->
+
+                <div class="movie-search-group">
+
+                    <label class="movie-search-label">
+
+                        Movie title
+
+                        <input
+                            name="movie"
+                            type="text"
+                            placeholder="Example: Bloodsport"
+                            aria-label="Movie title"
+                            maxlength="200"
+                            required
+                        >
+
+                    </label>
+
+
+                    <!--
+                        JavaScript connects this datalist
+                        to the movie input for autocomplete.
+                    -->
+                    <datalist></datalist>
+
+
+                    <p
+                        class="movie-status"
+                        role="status"
+                    >
+                    </p>
+
+                </div>
+
+
+                <!-- ========================================
+                     Criteria Section
+                ======================================== -->
+
+                <div class="criteria-section">
+
+                    <div class="criteria-header">
+
+                        <h3>
+                            Criteria
+                        </h3>
+
+                        <button
+                            class="add-criterion"
+                            type="button"
+                        >
+                            + Add Criterion
+                        </button>
+
+                    </div>
+
+
+                    <!--
+                        JavaScript inserts criteria controls
+                        into this grid.
+                    -->
+                    <div class="criteria-grid">
+                    </div>
+
+                </div>
+
+            </article>
+
+        </template>
+
     </main>
 
-    <!-- Login popup: hidden until the account button is clicked -->
+
+    <!-- ========================================
+         Login Dialog
+    ======================================== -->
+
     <dialog aria-labelledby="login-title">
+
         <form>
-            <h2 id="login-title">Login</h2>
+
+            <h2 id="login-title">
+                Login
+            </h2>
 
             <label>
+
                 Display name
-                <input type="text" required maxlength="40" autofocus>
+
+                <input
+                    type="text"
+                    required
+                    maxlength="40"
+                    autofocus
+                >
+
             </label>
 
             <p>
-                <button id="cancel" type="button">Cancel</button>
-                <button type="submit">Login</button>
+
+                <button
+                    id="cancel"
+                    type="button"
+                >
+                    Cancel
+                </button>
+
+                <button type="submit">
+                    Login
+                </button>
+
             </p>
+
         </form>
+
     </dialog>
-    <script src="index.js"></script>
+
 </body>
+
 </html>
