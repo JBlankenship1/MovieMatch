@@ -106,7 +106,7 @@ ON CONFLICT (id) DO UPDATE SET
 
 
 def get_json(url: str, params: dict | None = None) -> dict:
-    """Wrapper around GET with retry on rate limit (HTTP 429)."""
+    #Wrapper around GET with retry on rate limit (HTTP 429).
     for _ in range(5):
         r = session.get(url, params=params, timeout=20)
         if r.status_code == 429:  # rate limited, wait and retry
@@ -118,12 +118,6 @@ def get_json(url: str, params: dict | None = None) -> dict:
 
 
 def fetch_movie_details(movie_id: int) -> dict:
-    """
-    Fetches rich metadata for a single movie:
-    - keywords (IDs and names)
-    - credits (director, top cast IDs and names)
-    - runtime, tagline, budget, revenue, backdrop
-    """
     url = f"{MOVIE_DETAIL_URL}/{movie_id}"
     params = {"append_to_response": "keywords,credits"}
     try:

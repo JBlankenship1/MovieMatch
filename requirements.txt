@@ -17,4 +17,4 @@ uvicorn
 
 # Machine Learning / Recommender
 torch
-
+numpy
