@@ -82,7 +82,6 @@ def query_table(
             cur.execute(sql)
             rows = [dict(row) for row in cur.fetchall()]
         return rows, None
-
     except psycopg2.Error as db_err:
         return [], f"Database error: {db_err}"
     except ValueError as val_err:

@@ -109,8 +109,9 @@ async function fetchRandomMovie() {
                 movieData.overview;
         }
         if (movieData.poster_path) {
-            moviePoster.src =
-                `https://image.tmdb.org/t/p/w500${movieData.poster_path}`;
+            moviePoster.src = movieData.poster_path.startsWith("http")
+                ? movieData.poster_path
+                : `https://image.tmdb.org/t/p/w500${movieData.poster_path}`;
             moviePoster.alt =
                 `${movieData.title} poster`;
             moviePoster.style.display =

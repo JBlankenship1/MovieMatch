@@ -1,5 +1,5 @@
 #You'll need to run these:
-#             pip install supabase fastapi uvicorn python-dotenv
+# RUN: make deps to install/update ALL packages
 #You can run the server with: uvicorn backend_api:app --reload
 #You can also get the fastapi built in test page by running the server and going to 127.0.0.1:8000/docs
 from fastapi import FastAPI, APIRouter, HTTPException, Query
@@ -30,6 +30,10 @@ from transformer_dev.model import ItemTower
 recommender_model = ItemTower()
 recommender_model.eval() # Set to evaluation mode for inference
 
+# Connects to the db folder for database helpers
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'db')))
+from get_poster_path import get_poster_path
+
 load_dotenv()           #Load environmental variables
 movies = main.movies    #Load movies from transformer
 
@@ -41,6 +45,7 @@ if not url or not key:
     raise ValueError("Missing Supabase environment variables.")
 
 supabase: Client = create_client(url, key)
+<<<<<<< HEAD
 
 #=============================
 # TMDB Helper
@@ -68,6 +73,11 @@ def get_tmdb_poster(movie_id: int):
         movie_data = response.json()
         return movie_data.get("poster_path")
     return None
+=======
+#gets a random movie that passes through ML model folder
+#def getRandomMovie():
+#    return main.getRandomMovie()
+>>>>>>> main
 
 def testReq():
     data, error = query_table(
@@ -216,7 +226,7 @@ def get_random_movie():
 
         movie = response.data[0]
 
-        movie["poster_path"] = get_tmdb_poster(movie["id"])
+        movie["poster_path"] = get_poster_path(movie["id"], supabase)
         return movie
 
     except HTTPException:

@@ -448,7 +448,7 @@ def main():
     movie_inputs = [
         {
             "title": "Inception",
-            "criteria": ["keywords", "director", "era"],
+            "criteria": ["keywords", "director", "cast"],
         },
         {
             "title": "The Dark Knight",
