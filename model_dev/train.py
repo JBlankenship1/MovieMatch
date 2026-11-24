@@ -1,7 +1,7 @@
 #training the model
 from supabase import create_client, Client
 from fastapi import HTTPException
-from transformer_dev.model import ItemTower
+from model import ItemTower
 import torch
 import torch.nn.functional as F
 import os
