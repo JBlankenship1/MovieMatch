@@ -21,21 +21,17 @@ import os
 
 #FIXME: it shouldnt't be a transformer. Fix after things get renamed
 #Connects to the transformer.py file in the transformer_dev folder
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'transformer_dev')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'model_dev')))
 import main
-import train
-from transformer_dev.model import ItemTower
 
 # Initialize the model
-recommender_model = ItemTower()
-recommender_model.eval() # Set to evaluation mode for inference
+model = main.ContentRetrievalModel(top_k=10)
 
 # Connects to the db folder for database helpers
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'db')))
 from get_poster_path import get_poster_path
 
 load_dotenv()           #Load environmental variables
-movies = main.movies    #Load movies from transformer
 
 #Initialize a supabase client
 url = os.environ.get("FAKE_DATABASE_URL")
@@ -147,35 +143,20 @@ def login(credentials: LoginRequest):
 
     return TokenResponse(access_token=token)
 
-class movie(BaseModel):
-    movie_name: str = None
-    is_watched: bool = False
-    #float incase you wanna rate a movie like 3.5 stars or something ig
-    rating: float
-
-#other classes for whatever we need its all up in the air.
-
 #define a new path
 @app.get("/")
 def root():
     return {"Movie": "Match"}
 
-#takes this limit parameter and uses it to return something specific (10 movies)
-#ex url:(using GET instead of POST) 8000/movies?limit=3
-@app.get("/movies", response_model=list[dict])
-def list_items(limit: int = 10):
-    return movies[0:limit]
-
-#Gets a random movie from ML model folder
-#@app.get("/movies/random", response_model=dict)
-#async def get_random_movie() -> dict:
-#    return {"title": main.getRandomMovie()}
 
 #Recommends a movie via the ml model
 @app.get("/api/users/{user_id}/recommend")
 def model_recommendation(user_id: int, limit: int = 5):
     try:
-        recommendations = train.get_user_recommendations(user_id, limit)
+        recommendations = main.model.recommend(
+            movie_inputs=[],  # Replace with actual user movie inputs
+            top_k=limit
+        )
         return recommendations
 
     except Exception as e:
