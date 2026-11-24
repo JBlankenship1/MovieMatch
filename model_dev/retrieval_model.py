@@ -26,13 +26,18 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 from db.supabase_query import query_table
 
 
+#Genre dictionary pulled from genres table in supabase
+def get_genre_map():
+    data, error = query_table(
+        table="genres",
+        columns=["id", "genre"]
+    )
+    if error:
+        print("Failed to fetch genres from Supabase:", error)
+        return {}
+    return {row["genre"]: row["id"] for row in data}
 
-#Genre dictionary (same as train.py) FIXME: Pull from Supabase to prevent issues if more genres are created
-tmdb_genre_map = {
-    "Adventure": 12, "Fantasy": 14, "Animation": 16, "Drama": 18, "Horror": 27, "Action": 28, "Comedy": 35,
-    "History": 26, "Western": 37, "Thriller": 53, "Crime": 80, "Documentary": 90, "Science Fiction": 878,
-    "Mystery": 9648, "Music": 10402, "Romance": 10749, "Family": 10751, "War": 10752, "TV Movie": 10770
-}
+tmdb_genre_map = get_genre_map()
 
 #Reverse lookup for printing
 genre_id_to_name = {v: k for k, v in tmdb_genre_map.items()}

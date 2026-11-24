@@ -172,7 +172,6 @@ def list_items(limit: int = 10):
 #    return {"title": main.getRandomMovie()}
 
 #Recommends a movie via the ml model
-#FIXME: might be a lot cleaner to do this in main.py. UPDATE: jesus christ do this in train.py
 @app.get("/api/users/{user_id}/recommend")
 def model_recommendation(user_id: int, limit: int = 5):
     try:
