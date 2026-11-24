@@ -45,11 +45,8 @@ if not url or not key:
     raise ValueError("Missing Supabase environment variables.")
 
 supabase: Client = create_client(url, key)
-<<<<<<< HEAD
 
-#=============================
 # TMDB Helper
-#=============================
 def get_tmdb_poster(movie_id: int):
     token = os.getenv("TMDB_API_READ_TOKEN")
 
@@ -73,11 +70,10 @@ def get_tmdb_poster(movie_id: int):
         movie_data = response.json()
         return movie_data.get("poster_path")
     return None
-=======
+
 #gets a random movie that passes through ML model folder
 #def getRandomMovie():
 #    return main.getRandomMovie()
->>>>>>> main
 
 def testReq():
     data, error = query_table(
