@@ -2,16 +2,18 @@
 # RUN: make deps to install/update ALL packages
 #You can run the server with: uvicorn backend_api:app --reload
 #You can also get the fastapi built in test page by running the server and going to 127.0.0.1:8000/docs
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, APIRouter, HTTPException, Query
 from pydantic import BaseModel
-from password_security import hash_password, verify_password            #removed period before password_security to get it working
-from authentication import create_access_token, verify_access_token     #same as above before authentication
+from backend.password_security import hash_password, verify_password            #removed period before password_security to get it working
+from backend.authentication import create_access_token, verify_access_token     #same as above before authentication
 from fastapi.middleware.cors import CORSMiddleware
 from supabase import create_client, Client
 from dotenv import load_dotenv
 from typing import Optional
 import random
 import requests
+import torch 
+import torch.nn.functional as F
 #from bugs import none
 
 import sys
@@ -21,6 +23,12 @@ import os
 #Connects to the transformer.py file in the transformer_dev folder
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'transformer_dev')))
 import main
+import train
+from transformer_dev.model import ItemTower
+
+# Initialize the model
+recommender_model = ItemTower()
+recommender_model.eval() # Set to evaluation mode for inference
 
 # Connects to the db folder for database helpers
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'db')))
@@ -37,9 +45,39 @@ if not url or not key:
     raise ValueError("Missing Supabase environment variables.")
 
 supabase: Client = create_client(url, key)
+<<<<<<< HEAD
+
+#=============================
+# TMDB Helper
+#=============================
+def get_tmdb_poster(movie_id: int):
+    token = os.getenv("TMDB_API_READ_TOKEN")
+
+    if not token:
+        return None
+
+    tmdb_url = f"https://api.themoviedb.org/3/movie/{movie_id}"
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "accept": "application/json"
+    }
+
+    response = requests.get(
+        tmdb_url,
+        headers=headers,
+        timeout=10
+    )
+
+    if response.ok:
+        movie_data = response.json()
+        return movie_data.get("poster_path")
+    return None
+=======
 #gets a random movie that passes through ML model folder
 #def getRandomMovie():
 #    return main.getRandomMovie()
+>>>>>>> main
 
 def testReq():
     data, error = query_table(
@@ -132,6 +170,17 @@ def list_items(limit: int = 10):
 #@app.get("/movies/random", response_model=dict)
 #async def get_random_movie() -> dict:
 #    return {"title": main.getRandomMovie()}
+
+#Recommends a movie via the ml model
+#FIXME: might be a lot cleaner to do this in main.py. UPDATE: jesus christ do this in train.py
+@app.get("/api/users/{user_id}/recommend")
+def model_recommendation(user_id: int, limit: int = 5):
+    try:
+        recommendations = train.get_user_recommendations(user_id, limit)
+        return recommendations
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 #Gets a random movie from database
 @app.get("/api/movies/random")
