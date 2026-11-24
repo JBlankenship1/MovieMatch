@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 """
 Entry point for model_dev — runs the content-based retrieval demo.
 
@@ -11,7 +10,6 @@ from model_dev.retrieval_model import main
 
 if __name__ == "__main__":
     main()
-=======
 #main file, loading data n such
 import sys
 import os
@@ -53,4 +51,3 @@ def testReq():
 
 testReq()
 
->>>>>>> main
