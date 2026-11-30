@@ -441,25 +441,26 @@ class ContentRetrievalModel:
         return final_scores
 
 
-def main():
+def main(movie_inputs):
     print("=" * 60)
     print("  MovieMatch - Content-Based Retrieval Model Demo")
     print("=" * 60)
 
     model = ContentRetrievalModel(top_k=NUM_REC)
 
-    #FIXME: This is where we would grab the USERS RECC from frontend
     #Each movie has its own criteria ranked by what the user enjoys about THAT movie
-    movie_inputs = [
-        {
-            "title": "Inception",
-            "criteria": ["keywords", "director", "cast"],
-        },
-        {
-            "title": "The Dark Knight",
-            "criteria": ["cast", "genres", "vote_average"],
-        },
-    ]
+    test_mode = False    #NOTE: keeping test inputs, set true for the below test inputs
+    if test_mode:
+        movie_inputs = [
+            {
+                "title": "Inception",
+                "criteria": ["keywords", "director", "cast"],
+            },
+            {
+                "title": "The Dark Knight",
+                "criteria": ["cast", "genres", "vote_average"],
+            },]
+    
 
     print(f"\nSeed movies:")
     for inp in movie_inputs:
@@ -496,6 +497,8 @@ def main():
         )
     print(f"\n")
 
+    return results
+
 
 if __name__ == "__main__":
-    main()
+    main(movie_inputs=[])

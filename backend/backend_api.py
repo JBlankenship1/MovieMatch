@@ -3,17 +3,16 @@
 #You can run the server with: uvicorn backend_api:app --reload
 #You can also get the fastapi built in test page by running the server and going to 127.0.0.1:8000/docs
 from fastapi import FastAPI, APIRouter, HTTPException, Query
-from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 from backend.password_security import hash_password, verify_password            #removed period before password_security to get it working
 from backend.authentication import create_access_token, verify_access_token     #same as above before authentication
-from fastapi.middleware.cors import CORSMiddleware
+from model_dev import main
 from supabase import create_client, Client
 from dotenv import load_dotenv
 from typing import Optional
 import random
 import requests
-import torch 
-import torch.nn.functional as F
 #from bugs import none
 
 import sys
@@ -23,9 +22,6 @@ import os
 #Connects to the transformer.py file in the transformer_dev folder
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'model_dev')))
 import main
-
-# Initialize the model
-model = main.ContentRetrievalModel(top_k=10)
 
 # Connects to the db folder for database helpers
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'db')))
@@ -41,6 +37,13 @@ if not url or not key:
     raise ValueError("Missing Supabase environment variables.")
 
 supabase: Client = create_client(url, key)
+
+# Pydantic models for movie input validation
+class movieInput(BaseModel):
+    title: str = Field(..., description="Title of the movie")
+    criteria: list[str] = Field(..., min_items=1, max_items=5, description="List of criteria ranked by importance")
+class movieInputList(BaseModel):
+    movies: list[movieInput] = Field(..., min_items=1, max_items=5, description="List of movie inputs")
 
 # TMDB Helper
 def get_tmdb_poster(movie_id: int):
@@ -145,14 +148,16 @@ def root():
     return {"Movie": "Match"}
 
 
-#Recommends a movie via the ml model
-@app.get("/api/users/{user_id}/recommend")
-def model_recommendation(user_id: int, limit: int = 5):
+#Recommends a movie via the ml model 
+@app.post("/api/users/{user_id}/recommend")
+def model_recommendation(
+    user_id: int, #FIXME: currently not used
+    payload: movieInputList,
+    ):
     try:
-        recommendations = main.model.recommend(
-            movie_inputs=[],  # Replace with actual user movie inputs
-            top_k=limit
-        )
+        #Convert pydantic models into back into list[dict] and go get recommendation
+        movie_inputs = [movie.model_dump() for movie in payload.movies]
+        recommendations = main.main(movie_inputs)
         return recommendations
 
     except Exception as e:
