@@ -21,7 +21,6 @@ import os
 #FIXME: it shouldnt't be a transformer. Fix after things get renamed
 #Connects to the transformer.py file in the transformer_dev folder
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'model_dev')))
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'model_dev')))
 import main
 
 # Connects to the db folder for database helpers
