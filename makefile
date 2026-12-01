@@ -4,22 +4,24 @@
 # Windows: powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
 # Mac: curl -LsSf https://astral.sh/uv/install.sh | sh
 
-# make all:   runs all commands
-# make venv:  create the .venv virtual environment if it doesn't exist
-# make deps:  install/update Python packages (using uv)
-# make cloud: runs cloud instance (supabase) & python packages
-# make wipe:  deletes all records (preserves schema)
-# make drop:  drops all tables
-# make which: show which interpreter make is using
+# make all:     runs all commands
+# make venv:    create the .venv virtual environment if it doesn't exist
+# make deps:    install/update Python packages (using uv)
+# make cloud:   runs cloud instance (supabase) & python packages
+# make wipe:    deletes all records (preserves schema)
+# make drop:    drops all tables
+# make backend: runs the FastAPI backend server (using uvicorn)
+# make which:   show which interpreter make is using
 
 MOVIES  := db/movie_load_TMDB.py
 GENRE   := db/genres_load_TMDB.py
 USERS	:= db/dummy_users.py
 WIPE	:= db/wipe_db_data.py
 DROP	:= db/drop_db_table.py
+BACKEND := backend.backend_api:app
 VENV    := .venv
 
-.PHONY: all cloud venv deps movie genre users wipe which
+.PHONY: all cloud venv deps movie genre users wipe drop backend which
 
 ifeq ($(OS),Windows_NT)
     VENV_PY     := $(VENV)/Scripts/python.exe
@@ -69,6 +71,10 @@ wipe:
 drop:
 	$(info Deleting all tables across DB:)
 	$(PYTHON) $(DROP)
+
+backend:
+	$(info Starting FastAPI backend server with uvicorn:)
+	$(PYTHON) -m uvicorn $(BACKEND) --reload --reload-dir backend --reload-dir model_dev --reload-dir db
 
 which:
 	$(PYTHON) -c "import sys; print(sys.executable)"
