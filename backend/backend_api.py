@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from backend.password_security import hash_password, verify_password            #removed period before password_security to get it working
 from backend.authentication import create_access_token, verify_access_token     #same as above before authentication
-from model_dev import main
+from model_dev.retrieval_model import main as model_main
 from supabase import create_client, Client
 from dotenv import load_dotenv
 from typing import Optional
@@ -17,11 +17,6 @@ import requests
 
 import sys
 import os
-
-#FIXME: it shouldnt't be a transformer. Fix after things get renamed
-#Connects to the transformer.py file in the transformer_dev folder
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'model_dev')))
-import main
 
 # Connects to the db folder for database helpers
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'db')))
@@ -157,7 +152,7 @@ def model_recommendation(
     try:
         #Convert pydantic models into back into list[dict] and go get recommendation
         movie_inputs = [movie.model_dump() for movie in payload.movies]
-        recommendations = main.main(movie_inputs)
+        recommendations = model_main(movie_inputs)
         return recommendations
 
     except Exception as e:
