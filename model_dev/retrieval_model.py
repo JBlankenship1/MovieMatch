@@ -26,13 +26,18 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 from db.supabase_query import query_table
 
 
+#Genre dictionary pulled from genres table in supabase
+def get_genre_map():
+    data, error = query_table(
+        table="genres",
+        columns=["id", "genre"]
+    )
+    if error:
+        print("Failed to fetch genres from Supabase:", error)
+        return {}
+    return {row["genre"]: row["id"] for row in data}
 
-#Genre dictionary (same as train.py) FIXME: Pull from Supabase to prevent issues if more genres are created
-tmdb_genre_map = {
-    "Adventure": 12, "Fantasy": 14, "Animation": 16, "Drama": 18, "Horror": 27, "Action": 28, "Comedy": 35,
-    "History": 26, "Western": 37, "Thriller": 53, "Crime": 80, "Documentary": 90, "Science Fiction": 878,
-    "Mystery": 9648, "Music": 10402, "Romance": 10749, "Family": 10751, "War": 10752, "TV Movie": 10770
-}
+tmdb_genre_map = get_genre_map()
 
 #Reverse lookup for printing
 genre_id_to_name = {v: k for k, v in tmdb_genre_map.items()}
@@ -436,25 +441,26 @@ class ContentRetrievalModel:
         return final_scores
 
 
-def main():
+def main(movie_inputs):
     print("=" * 60)
     print("  MovieMatch - Content-Based Retrieval Model Demo")
     print("=" * 60)
 
     model = ContentRetrievalModel(top_k=NUM_REC)
 
-    #FIXME: This is where we would grab the USERS RECC from frontend
     #Each movie has its own criteria ranked by what the user enjoys about THAT movie
-    movie_inputs = [
-        {
-            "title": "Inception",
-            "criteria": ["keywords", "director", "cast"],
-        },
-        {
-            "title": "The Dark Knight",
-            "criteria": ["cast", "genres", "vote_average"],
-        },
-    ]
+    test_mode = False    #NOTE: keeping test inputs, set true for the below test inputs
+    if test_mode:
+        movie_inputs = [
+            {
+                "title": "Inception",
+                "criteria": ["keywords", "director", "cast"],
+            },
+            {
+                "title": "The Dark Knight",
+                "criteria": ["cast", "genres", "vote_average"],
+            },]
+    
 
     print(f"\nSeed movies:")
     for inp in movie_inputs:
@@ -491,6 +497,8 @@ def main():
         )
     print(f"\n")
 
+    return results
+
 
 if __name__ == "__main__":
-    main()
+    main(movie_inputs=[])
