@@ -1,101 +1,55 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <!-- Page settings and browser-tab title -->
+    <!-- Page settings, shared styles and login, and the favorites script. -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Search | MovieMatch</title>
-
-    <!-- Shared styling and login behavior -->
+    <title>Favorites | MovieMatch</title>
     <link rel="stylesheet" href="style.css">
     <script src="login.js" defer></script>
+    <script src="favorites.js" defer></script>
 </head>
-
 <body>
-    <!-- Shared header: keep this consistent with index.html -->
+    <!-- Shared page navigation and account button. -->
     <header>
-        <a class="logo" href="index.html">
-            Movie<span>Match</span>
-        </a>
-
-        <!-- Randomize is the active tab on this page -->
+        <a class="logo" href="index.html">Movie<span>Match</span></a>
         <nav aria-label="Pages">
             <a href="index.html">Main</a>
             <a href="randomize.html">Randomize</a>
             <a href="favorites.html" aria-current="page">Favorites</a>
         </nav>
-
         <button id="account" type="button">Login</button>
     </header>
 
-    <!-- Randomize page content: add movie selection controls here -->
+    <!-- The favorites script fills the status and card list from browser storage. -->
     <main>
-        <small>MOVIEMATCH / Favorites</small>
-        <h1>Favorites. (WIP)</h1>
-        <!-- Connect the randomizer to this button using its ID. -->
-        <button id="randomize-button" type="button">
-        Random
-        </button>
-        <!-- Display the selected movie here. -->
-        <div id="result" class="card" style="display: none;">
-            <h3 id="movie-title"></h3>
-            <p id="error-message" style="color: red; display: none;"></p>
-            <p><strong>Raw JSON:</strong></p>
-            <pre id="raw-json"></pre>
-        </div>
-
-        <script>
-            document.getElementById('randomize-button').addEventListener('click', async () => {
-            const resultDiv = document.getElementById('result');
-            const titleEl = document.getElementById('movie-title');
-            const jsonEl = document.getElementById('raw-json');
-            const errorEl = document.getElementById('error-message');
-            
-            //Reset UI
-            titleEl.textContent = 'Fetching from database...';
-            jsonEl.textContent = '';
-            errorEl.style.display = 'none';
-            resultDiv.style.display = 'block';
-
-            try {
-                    //Calls get_random_movie endpoint
-                    const response = await fetch('http://localhost:8000/api/movies/random');
-                    
-                    if (!response.ok) {
-                        throw new Error(`Backend returned status: ${response.status}`);
-                    }
-                    
-                    const movieData = await response.json();
-                    
-                    //Update UI with the result
-                    titleEl.textContent = movieData.title || 'Movie Data Retrieved';
-                    jsonEl.textContent = JSON.stringify(movieData, null, 2);
-                    
-                } catch (error) {
-                    titleEl.textContent = 'Connection Failed';
-                    errorEl.textContent = error.message;
-                    errorEl.style.display = 'block';
-                }
-            });
-        </script>
-        <p>Your random movie pick will appear here.</p>
+        <small>MOVIEMATCH / FAVORITES</small>
+        <h1>Your favorites.</h1>
+        <p id="favorites-status" role="status"></p>
+        <section id="favorites-list" class="recommendation-results" aria-live="polite"></section>
     </main>
 
-    <!-- Same login popup used on the Main page -->
+    <!-- TMDB attribution for movie data and images. -->
+    <footer class="site-credits" aria-labelledby="credits-title">
+        <h2 id="credits-title">Credits</h2>
+        <a href="https://www.themoviedb.org/">
+            <img src="assets/TMDB_logo_accred.svg" alt="The Movie Database (TMDB)" width="110" height="9">
+        </a>
+        <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </footer>
+
+    <!-- Shared login dialog opened from the account button. -->
     <dialog aria-labelledby="login-title">
         <form>
             <h2 id="login-title">Login</h2>
-
             <label>
                 Username
-                <input type="text" required maxlength="40" autofocus>
+                <input type="text" autocomplete="username" required maxlength="40">
             </label>
-
             <label>
                 Password
                 <input name="password" type="password" autocomplete="current-password" required>
             </label>
-
             <p>
                 <button id="cancel" type="button">Cancel</button>
                 <button type="submit">Login</button>

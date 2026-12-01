@@ -19,9 +19,7 @@
 
 <body>
 
-    <!-- ========================================
-         Shared Header
-    ========================================= -->
+    <!-- Shared navigation and account button. -->
 
     <header>
 
@@ -52,9 +50,7 @@
     </header>
 
 
-    <!-- ========================================
-         Randomize Page
-    ========================================= -->
+    <!-- Random movie picker. -->
 
     <main>
 
@@ -71,18 +67,14 @@
         </p>
 
 
-        <!-- ========================================
-             Randomize Button
-        ========================================= -->
+        <!-- Starts a new movie request. -->
 
         <button id="randomize-button" type="button">
             Random
         </button>
 
 
-        <!-- ========================================
-             Movie Result Card
-        ========================================= -->
+        <!-- Hidden until randomize.js starts a request. -->
 
         <div
             id="result"
@@ -90,7 +82,7 @@
             style="display: none;"
         >
 
-            <!-- Movie poster -->
+
             <img
                 id="movie-poster"
                 class="movie-poster"
@@ -100,17 +92,14 @@
             >
 
 
-            <!-- ========================================
-                 Movie Information
-            ========================================= -->
+            <!-- Movie details and request errors filled by randomize.js. -->
 
             <div class="movie-info">
 
-                <!-- Movie title -->
+
                 <h2 id="movie-title"></h2>
 
 
-                <!-- Release date and rating -->
                 <div class="movie-meta">
 
                     <span id="movie-year"></span>
@@ -120,18 +109,15 @@
                 </div>
 
 
-                <!-- Movie genres -->
                 <p
                     id="movie-genres"
                     class="movie-genres">
                 </p>
 
 
-                <!-- Movie description -->
                 <p id="movie-overview"></p>
 
 
-                <!-- Error message -->
                 <p
                     id="error-message"
                     style="color: red; display: none;">
@@ -143,10 +129,17 @@
 
     </main>
 
+    <!-- TMDB attribution for movie data and images. -->
+    <footer class="site-credits" aria-labelledby="credits-title">
+        <h2 id="credits-title">Credits</h2>
+        <a href="https://www.themoviedb.org/">
+            <img src="assets/TMDB_logo_accred.svg" alt="The Movie Database (TMDB)" width="110" height="9">
+        </a>
+        <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </footer>
 
-    <!-- ========================================
-         Login Dialog
-    ========================================= -->
+
+    <!-- Shared login dialog opened from the account button. -->
 
     <dialog aria-labelledby="login-title">
 
