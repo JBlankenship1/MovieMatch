@@ -1,60 +1,81 @@
 
-// placeholder code, will be altered by security team, just for basic functional login button
+// Shared login setup. Find the header button, dialog, and credential fields used across pages.
 const account = document.querySelector("#account");
 const dialog = document.querySelector("dialog");
-const input = dialog.querySelector("input");
-const passwordInput = dialog.querySelector('[name="password"]');
+const usernameInput = dialog?.querySelector('input[autocomplete="username"]');
+const passwordInput = dialog?.querySelector('[name="password"]');
+const LOGIN_API_BASE_URL = window.MOVIEMATCH_API_URL || "http://localhost:8000";
+
+// Use the username in session storage to set the account button label.
 function updateAccount() {
+  if (!account) return;
   const name = sessionStorage.getItem("movieMatchName");
-  account.textContent = name ? "Hi, " + name : "Login";
+  account.textContent = name ? "Logout" : "Login";
 }
-account.onclick = () => dialog.showModal();
-document.querySelector("#cancel").onclick = () => dialog.close();
-dialog.querySelector("form").onsubmit = async event => {
+
+// Clear the stored login on logout, or open the dialog to collect credentials.
+account?.addEventListener("click", () => {
+  if (sessionStorage.getItem("movieMatchToken")) {
+    sessionStorage.removeItem("movieMatchToken");
+    sessionStorage.removeItem("movieMatchName");
+    updateAccount();
+    return;
+  }
+  dialog?.showModal();
+});
+
+// Close the dialog when the user cancels.
+dialog?.querySelector("#cancel")?.addEventListener("click", () => dialog.close());
+// Submit the trimmed username and password as JSON. On success, store the
+// token and username for this tab, update the header, and close the dialog.
+dialog?.querySelector("form")?.addEventListener("submit", async event => {
   event.preventDefault();
-  const name = input.value.trim();
-  if (!name) {
-    input.value = "";
-    input.reportValidity();
+  const username = usernameInput.value.trim();
+  if (!username || !passwordInput.value) {
+    usernameInput.reportValidity();
+    passwordInput.reportValidity();
     return;
   }
   try {
-    const response = await fetch("http://localhost:8000/api/auth/login", {
-      method: "POST", // use post to submit credentials
+    const response = await fetch(`${LOGIN_API_BASE_URL}/api/auth/login`, {
+      method: "POST",
       headers: {
-        "Content-Type": "application/json" // tells backend the request contains JSON
+        "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        username: name,
+        username,
         password: passwordInput.value
       })
     });
-    // Checks for incorrect credentials
+    // Report rejected credentials separately from other unsuccessful responses.
     if (response.status === 401) {
       alert("Invalid username or password.");
       return;
     }
-    //checks for server errors
+
     if (!response.ok) {
       alert("Login failed. Please try again.");
       return;
     }
-    // To read the backends response
+    // Require a token before treating the response as a successful login.
     const data = await response.json();
-    // this checks that a token was returned
+
     if (typeof data.access_token !== "string" || !data.access_token) {
       alert("The server did not return a login token");
       return;
     }
-    // stores the successful login info and updates webpage 
+
     sessionStorage.setItem("movieMatchToken", data.access_token);
-    sessionStorage.setItem("movieMatchName", name);
+    sessionStorage.setItem("movieMatchName", username);
     updateAccount();
     dialog.close();
   } catch (error) {
     alert("Could not complete login. Check that the backend is running.");
   } finally {
-    passwordInput.value = ""; // Clears the password field
+    // Clear the password field after the request finishes.
+    passwordInput.value = "";
   }
-};
+});
+// Sync the header on initial load and when the browser restores the page.
 window.addEventListener("pageshow", updateAccount);
+updateAccount();

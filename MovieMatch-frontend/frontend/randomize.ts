@@ -1,15 +1,7 @@
-// ========================================
-// MovieMatch Randomize Page
-// ========================================
+// TypeScript source for the Randomize page. The browser loads randomize.js.
+const RANDOMIZE_API_BASE_URL = window.MOVIEMATCH_API_URL || "http://localhost:8000";
 
-
-// ========================================
-// Movie Data Type
-// ========================================
-
-// Describes the movie object returned by the backend.
-// Most fields are optional for now because the Randomize
-// page currently only needs the movie title.
+// Expected response shape. The result card displays the title and any available details.
 interface Movie {
     id?: number;
     title: string;
@@ -25,6 +17,7 @@ interface Movie {
     genre_ids?: number[];
 }
 
+// Map genre IDs from the API to the names displayed in the result card.
 const genreNames: Record<number, string> = {
     28: "Action",
     12: "Adventure",
@@ -48,53 +41,39 @@ const genreNames: Record<number, string> = {
 };
 
 
-// ========================================
-// Page Elements
-// ========================================
-
-// Randomize button
+// Cache the button and the result fields populated by the request.
 const randomizeButton =
     document.getElementById("randomize-button");
 
-// Container that displays the returned movie
 const resultContainer =
     document.getElementById("result");
 
 const moviePoster = 
     document.getElementById("movie-poster") as HTMLImageElement | null;
 
-// Movie title
 const movieTitle =
     document.getElementById("movie-title");
 
-//movie year
 const movieYear =
     document.getElementById("movie-year");
 
-//movie rating
 const movieRating =
     document.getElementById("movie-rating");
 
-// movie overview
 const movieOverview =
     document.getElementById("movie-overview");
 
 const movieGenres = 
     document.getElementById("movie-genres");
 
-// Error message
 const errorMessage =
     document.getElementById("error-message");
 
 
-
-// ========================================
-// Fetch Random Movie
-// ========================================
-
+// Fetch one movie without form input and update the result card with its details
+// or an error message.
 async function fetchRandomMovie(): Promise<void> {
 
-    // Make sure all required HTML elements exist
     if (
         !resultContainer ||
         !moviePoster || 
@@ -113,10 +92,7 @@ async function fetchRandomMovie(): Promise<void> {
     }
 
 
-        // ========================================
-    // Reset UI
-    // ========================================
-
+    // Show a loading state and clear any previous movie or error.
     resultContainer.style.display = "flex";
 
     movieTitle.textContent = "Fetching movie...";
@@ -134,12 +110,10 @@ async function fetchRandomMovie(): Promise<void> {
 
     try {
 
-        // ========================================
-        // Request Random Movie From Backend
-        // ========================================
 
+        // Request a movie from the backend and reject unsuccessful responses.
         const response = await fetch(
-            "http://localhost:8000/api/movies/random"
+            `${RANDOMIZE_API_BASE_URL}/api/movies/random`
         );
 
         if (!response.ok) {
@@ -149,18 +123,11 @@ async function fetchRandomMovie(): Promise<void> {
         }
 
 
-        // ========================================
-        // Convert Response Into Movie Object
-        // ========================================
-
         const movieData: Movie =
             await response.json();
 
 
-        // ========================================
-        // Display Movie
-        // ========================================
-
+        // Display the returned movie, filling in optional details when available.
         movieTitle.textContent =
             movieData.title;
 
@@ -205,13 +172,11 @@ async function fetchRandomMovie(): Promise<void> {
 
     } catch (error) {
 
-        // ========================================
-        // Handle Request Failure
-        // ========================================
 
         movieTitle.textContent =
             "Connection Failed";
 
+        // Show the request failure in the result card.
         errorMessage.style.display =
             "block";
 
@@ -231,10 +196,7 @@ async function fetchRandomMovie(): Promise<void> {
 }
 
 
-// ========================================
-// Randomize Button Event
-// ========================================
-
+// Start a fresh request on each click.
 if (randomizeButton) {
 
     randomizeButton.addEventListener(
