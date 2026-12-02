@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 from typing import Optional
 import random
 import requests
+from postgrest.exceptions import APIError
 #from bugs import none
 
 import sys
@@ -99,9 +100,60 @@ class LoginRequest(BaseModel):
     username: str
     password: str
 
+class RegisterRequest(BaseModel):
+    username: str = Field(
+        ...,
+        min_length=3,
+        max_length=40,
+        pattern=r"^[A-Za-z0-9_]+$",
+    )
+    password: str = Field(..., min_length=10, max_length=128)
+
+class RegisterResponse(BaseModel):
+    id: int
+    username: str
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+@app.post("/api/auth/register", response_model=RegisterResponse, status_code=201)
+def register(credentials: RegisterRequest):
+    password_hash = hash_password(credentials.password)
+
+    try:
+        response = (
+            supabase.table("users")
+            .insert({
+                "username": credentials.username,
+                "password_hash": password_hash,
+            })
+            .execute()
+        )
+    except APIError as error:
+        if error.code == "23505":
+            raise HTTPException(
+                status_code=409,
+                detail="An account with these details already exists",
+            ) from error
+
+        raise HTTPException(
+            status_code=500,
+            detail="Could not create account",
+        ) from error
+
+    if not response.data:
+        raise HTTPException(
+            status_code=500,
+            detail="Could not create account",
+        ) 
+
+    user = response.data[0]
+
+    return RegisterResponse(
+        id=user["id"],
+        username=user["username"],
+    )
 
 # registers the login endpoint
 # login tells the FastAPI to validate incoming JSON using LoginRequest
