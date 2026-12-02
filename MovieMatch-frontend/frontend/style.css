@@ -387,3 +387,22 @@ button:disabled {
         align-items: flex-start;
     }
 }
+
+/* Link appearance for the Login/Register switch. */
+#auth-switch {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: #2459b8;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+#auth-switch:hover {
+    text-decoration-thickness: 2px;
+}
+
+#auth-switch:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
