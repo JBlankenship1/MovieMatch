@@ -442,9 +442,8 @@ class ContentRetrievalModel:
 
 
 def main(movie_inputs):
-    print("=" * 60)
-    print("  MovieMatch - Content-Based Retrieval Model Demo")
-    print("=" * 60)
+    print("Model test")
+
 
     model = ContentRetrievalModel(top_k=NUM_REC)
 
@@ -460,6 +459,8 @@ def main(movie_inputs):
                 "title": "The Dark Knight",
                 "criteria": ["cast", "genres", "vote_average"],
             },]
+
+    print(f'Inputs in for movie (only works on localhost) ${movie_inputs}.\n')
     
 
     print(f"\nSeed movies:")
