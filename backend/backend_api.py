@@ -40,6 +40,7 @@ class movieInput(BaseModel):
     criteria: list[str] = Field(..., min_items=1, max_items=5, description="List of criteria ranked by importance")
 class movieInputList(BaseModel):
     movies: list[movieInput] = Field(..., min_items=1, max_items=5, description="List of movie inputs")
+    favorites: list[movieInput] = Field(..., min_items=1, max_items=5, description="List of favorite inputs")
 
 # TMDB Helper
 def get_tmdb_poster(movie_id: int):
@@ -204,7 +205,9 @@ def model_recommendation(
     try:
         #Convert pydantic models into back into list[dict] and go get recommendation
         movie_inputs = [movie.model_dump() for movie in payload.movies]
-        recommendations = model_main(movie_inputs)
+        favorite_inputs =  [movie.model_dump() for movie in payload.favorites]
+        
+        recommendations = model_main(movie_inputs, favorite_inputs)
         return recommendations
 
     except Exception as e:
