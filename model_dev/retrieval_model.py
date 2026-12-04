@@ -263,8 +263,10 @@ class ContentRetrievalModel:
 
     #Main recommendation function
     #movie_inputs is a list of dicts: [{"title": "...", "criteria": ["...", ...]}, ...]
+    #favorite_inputs is a list of dicts: [{"title": "...", "criteria": ["...", ...]}, ...]
     #Each movie has its own ranked criteria list (position 1 = most important)
-    def recommend(self, movie_inputs, top_k=None, candidate_limit=500):
+    #FIXME: Takes, but doesn't use favorite_inputs
+    def recommend(self, movie_inputs, top_k=None, candidate_limit=500, favorite_inputs=None):
         #Validate inputs
         if not 1 <= len(movie_inputs) <= 5:
             raise ValueError("Provide 1-5 movies.")
@@ -441,7 +443,7 @@ class ContentRetrievalModel:
         return final_scores
 
 
-def main(movie_inputs):
+def main(movie_inputs, favorite_inputs=None):
     print("Model test")
 
 
@@ -471,6 +473,7 @@ def main(movie_inputs):
 
     results = model.recommend(
         movie_inputs=movie_inputs,
+        favorite_inputs=favorite_inputs,
         top_k=10,
     )
 
@@ -502,4 +505,4 @@ def main(movie_inputs):
 
 
 if __name__ == "__main__":
-    main(movie_inputs=[])
+    main(movie_inputs=[], favorite_inputs=[])

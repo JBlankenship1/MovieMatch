@@ -40,7 +40,7 @@ class movieInput(BaseModel):
     criteria: list[str] = Field(..., min_items=1, max_items=5, description="List of criteria ranked by importance")
 class movieInputList(BaseModel):
     movies: list[movieInput] = Field(..., min_items=1, max_items=5, description="List of movie inputs")
-    favorites: list[movieInput] = Field(..., min_items=1, max_items=5, description="List of favorite inputs")
+    favorites: Optional[list[movieInput]] = Field(None, min_items=1, max_items=5, description="List of favorite inputs")
 
 # TMDB Helper
 def get_tmdb_poster(movie_id: int):
@@ -122,6 +122,7 @@ class TokenResponse(BaseModel):
 def register(credentials: RegisterRequest):
     password_hash = hash_password(credentials.password)
 
+    # Try to insert the new user into the "users" table
     try:
         response = (
             supabase.table("users")
@@ -142,14 +143,30 @@ def register(credentials: RegisterRequest):
             status_code=500,
             detail="Could not create account",
         ) from error
-
     if not response.data:
         raise HTTPException(
             status_code=500,
             detail="Could not create account",
         ) 
-
     user = response.data[0]
+
+    # Try to insert corresponding user data into the "userdata" table
+    try:
+        userdata_response = (
+            supabase.table("userdata")
+            .insert({
+                "user_id": user["id"],
+                "username": credentials.username,
+            })
+            .execute()
+        )
+    except APIError as error:
+        # Purge user's row if userdata failed
+        supabase.table("users").delete().eq("id", user["id"]).execute()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not initialize user data",
+        ) from error
 
     return RegisterResponse(
         id=user["id"],
@@ -195,6 +212,36 @@ def login(credentials: LoginRequest):
 def root():
     return {"Movie": "Match"}
 
+#Adds a favorite movie to a user's favorite movies
+@app.post("/api/users/{user_id}/favorites")
+def add_favorite(user_id: int, title: str):
+    try:
+        existing = (
+            supabase.table("userdata")
+            .select("favorite_movies")
+            .eq("user_id", user_id)
+            .limit(1)
+            .execute()
+        )
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="User data not found")
+
+        favorites = existing.data[0].get("favorite_movies") or []
+        if title not in favorites:
+            favorites.append(title)
+
+        response = (
+            supabase.table("userdata")
+            .update({"favorite_movies": favorites})
+            .eq("user_id", user_id)
+            .execute()
+        )
+        if not response.data:
+            raise HTTPException(status_code=404, detail="User data not found")
+        return response.data[0]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 #Recommends a movie via the ml model 
 @app.post("/api/users/{user_id}/recommend")
@@ -205,7 +252,11 @@ def model_recommendation(
     try:
         #Convert pydantic models into back into list[dict] and go get recommendation
         movie_inputs = [movie.model_dump() for movie in payload.movies]
-        favorite_inputs =  [movie.model_dump() for movie in payload.favorites]
+        favorite_inputs = (
+            [movie.model_dump() for movie in payload.favorites]
+            if payload.favorites    
+            else []                 #optional, in case no favorites are provided
+        )
         
         recommendations = model_main(movie_inputs, favorite_inputs)
         return recommendations
