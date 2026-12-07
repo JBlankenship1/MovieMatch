@@ -2,8 +2,9 @@
 # RUN: make deps to install/update ALL packages
 #You can run the server with: uvicorn backend_api:app --reload
 #You can also get the fastapi built in test page by running the server and going to 127.0.0.1:8000/docs
-from fastapi import FastAPI, APIRouter, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from backend.password_security import hash_password, verify_password            #removed period before password_security to get it working
 from backend.authentication import create_access_token, verify_access_token     #same as above before authentication
@@ -11,6 +12,7 @@ from model_dev.retrieval_model import main as model_main
 from supabase import create_client, Client
 from dotenv import load_dotenv
 from typing import Optional
+import jwt
 import random
 import requests
 from postgrest.exceptions import APIError
@@ -39,8 +41,12 @@ class movieInput(BaseModel):
     title: str = Field(..., description="Title of the movie")
     criteria: list[str] = Field(..., min_items=1, max_items=5, description="List of criteria ranked by importance")
 class movieInputList(BaseModel):
-    movies: list[movieInput] = Field(..., min_items=1, max_items=5, description="List of movie inputs")
-    favorites: Optional[list[movieInput]] = Field(None, min_items=1, max_items=5, description="List of favorite inputs")
+    movies: list[movieInput] = Field(default_factory=list, max_items=5, description="List of movie inputs")
+    favorites: Optional[list[movieInput]] = Field(None, description="Selected account favorites and their criteria")
+
+class FavoriteInput(BaseModel):
+    title: str = Field(..., min_length=1, max_length=200)
+
 
 # TMDB Helper
 def get_tmdb_poster(movie_id: int):
@@ -117,6 +123,61 @@ class RegisterResponse(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def authenticated_user_id(
+    credentials: Optional[HTTPAuthorizationCredentials],
+) -> int:
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        return int(verify_access_token(credentials.credentials))
+    except (jwt.InvalidTokenError, ValueError) as error:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired authentication token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from error
+
+
+def get_current_user_id(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+) -> int:
+    return authenticated_user_id(credentials)
+
+
+def get_favorite_titles(user_id: int) -> list[str]:
+    response = (
+        supabase.table("userdata")
+        .select("favorite_movies")
+        .eq("user_id", user_id)
+        .limit(1)
+        .execute()
+    )
+    if not response.data:
+        user_response = (
+            supabase.table("users")
+            .select("id, username")
+            .eq("id", user_id)
+            .limit(1)
+            .execute()
+        )
+        if not user_response.data:
+            raise HTTPException(status_code=404, detail="User not found")
+        supabase.table("userdata").insert({
+            "user_id": user_id,
+            "username": user_response.data[0]["username"],
+            "favorite_movies": [],
+        }).execute()
+        return []
+    return response.data[0].get("favorite_movies") or []
+
 
 @app.post("/api/auth/register", response_model=RegisterResponse, status_code=201)
 def register(credentials: RegisterRequest):
@@ -212,55 +273,145 @@ def login(credentials: LoginRequest):
 def root():
     return {"Movie": "Match"}
 
-#Adds a favorite movie to a user's favorite movies
-@app.post("/api/users/{user_id}/favorites")
-def add_favorite(user_id: int, title: str):
-    try:
-        existing = (
-            supabase.table("userdata")
-            .select("favorite_movies")
-            .eq("user_id", user_id)
-            .limit(1)
-            .execute()
-        )
-        if not existing.data:
-            raise HTTPException(status_code=404, detail="User data not found")
+@app.get("/api/users/me/favorites")
+def list_favorites(user_id: int = Depends(get_current_user_id)):
+    favorite_titles = get_favorite_titles(user_id)
+    if not favorite_titles:
+        return []
 
-        favorites = existing.data[0].get("favorite_movies") or []
-        if title not in favorites:
-            favorites.append(title)
+    response = (
+        supabase.table("movies")
+        .select("*")
+        .in_("title", favorite_titles)
+        .execute()
+    )
+    movies_by_title = {
+        movie["title"].casefold(): movie
+        for movie in response.data or []
+    }
 
-        response = (
-            supabase.table("userdata")
-            .update({"favorite_movies": favorites})
-            .eq("user_id", user_id)
-            .execute()
-        )
-        if not response.data:
-            raise HTTPException(status_code=404, detail="User data not found")
-        return response.data[0]
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    favorites = []
+    for title in favorite_titles:
+        movie = movies_by_title.get(title.casefold())
+        if movie is None:
+            favorites.append({"title": title})
+            continue
+        favorites.append(movie)
+    return favorites
 
 
-#Recommends a movie via the ml model 
-@app.post("/api/users/{user_id}/recommend")
-def model_recommendation(
-    user_id: int, #FIXME: currently not used
-    payload: movieInputList,
+@app.post("/api/users/me/favorites")
+def add_favorite(
+    favorite: FavoriteInput,
+    user_id: int = Depends(get_current_user_id),
+):
+    title = favorite.title.strip()
+    if not title:
+        raise HTTPException(status_code=422, detail="Movie title cannot be blank")
+
+    movie_response = (
+        supabase.table("movies")
+        .select("title")
+        .ilike("title", title)
+        .limit(1)
+        .execute()
+    )
+    if (
+        not movie_response.data
+        or movie_response.data[0]["title"].casefold() != title.casefold()
     ):
-    try:
-        #Convert pydantic models into back into list[dict] and go get recommendation
-        movie_inputs = [movie.model_dump() for movie in payload.movies]
-        favorite_inputs = (
-            [movie.model_dump() for movie in payload.favorites]
-            if payload.favorites    
-            else []                 #optional, in case no favorites are provided
+        raise HTTPException(status_code=404, detail="Movie not found")
+    canonical_title = movie_response.data[0]["title"]
+
+    favorite_titles = get_favorite_titles(user_id)
+    if not any(title.casefold() == canonical_title.casefold() for title in favorite_titles):
+        favorite_titles.append(canonical_title)
+
+    response = (
+        supabase.table("userdata")
+        .update({"favorite_movies": favorite_titles})
+        .eq("user_id", user_id)
+        .execute()
+    )
+    if not response.data:
+        raise HTTPException(status_code=404, detail="User data not found")
+    return {"title": canonical_title}
+
+
+@app.delete("/api/users/me/favorites")
+def remove_favorite(
+    favorite: FavoriteInput,
+    user_id: int = Depends(get_current_user_id),
+):
+    title = favorite.title.strip()
+    if not title:
+        raise HTTPException(status_code=422, detail="Movie title cannot be blank")
+    favorite_titles = get_favorite_titles(user_id)
+    updated_titles = [
+        favorite_title
+        for favorite_title in favorite_titles
+        if favorite_title.casefold() != title.casefold()
+    ]
+    if len(updated_titles) == len(favorite_titles):
+        raise HTTPException(status_code=404, detail="Favorite not found")
+
+    response = (
+        supabase.table("userdata")
+        .update({"favorite_movies": updated_titles})
+        .eq("user_id", user_id)
+        .execute()
+    )
+    if not response.data:
+        raise HTTPException(status_code=404, detail="User data not found")
+    return {"favorite_movies": updated_titles}
+
+
+@app.post("/api/recommendations")
+def model_recommendation(
+    payload: movieInputList,
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+):
+    if not payload.movies and not payload.favorites:
+        raise HTTPException(
+            status_code=422,
+            detail="Enter a movie or select at least one saved favorite",
         )
-        
+    try:
+        movie_inputs = [movie.model_dump() for movie in payload.movies]
+        user_id = (
+            authenticated_user_id(credentials)
+            if credentials is not None
+            else None
+        )
+        favorite_inputs = []
+        if payload.favorites:
+            if user_id is None:
+                raise HTTPException(
+                    status_code=401,
+                    detail="Log in to use account favorites",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            account_titles = {
+                title.casefold(): title
+                for title in get_favorite_titles(user_id)
+            }
+            for favorite in payload.favorites:
+                title = favorite.title.strip()
+                saved_title = account_titles.get(title.casefold())
+                if saved_title is None:
+                    raise HTTPException(
+                        status_code=403,
+                        detail="A selected movie is not saved to your account",
+                    )
+                favorite_inputs.append({
+                    "title": saved_title,
+                    "criteria": favorite.criteria,
+                })
         recommendations = model_main(movie_inputs, favorite_inputs)
         return recommendations
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
