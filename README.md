@@ -24,10 +24,12 @@ A movie picker that takes personalized recommendations and returns a personalize
      curl -LsSf https://astral.sh/uv/install.sh | sh
      ```
 4. **Environment Variables (`.env`)**:
-   Create a `.env` file in the root directory (based on `.env.example`) with:
-   - `TMDB_API_READ_TOKEN` — TMDB API Read Access Token (Free)
-   - `DATABASE_URL` — Supabase PostgreSQL connection string (Free)
-   - `JWT_SECRET_KEY` — Secret key for authentication tokens (Free)
+   Create a `.env` file in the root directory based on `.env.example`, and replace every placeholder:
+   - `TMDB_API_READ_TOKEN` — TMDB API read access token.
+   - `FAKE_DATABASE_URL` — Supabase project URL (for example, `https://your-project-ref.supabase.co`). This is the backend's existing variable name; it is not a fake database URL.
+   - `DATABASE_SECRET_KEY` — Supabase API key used by the backend. Keep it private.
+   - `DATABASE_URL` — Supabase PostgreSQL connection string used by the database scripts and model.
+   - `JWT_SECRET_KEY` — Long, private secret used to sign login tokens.
 
 > **Note:** You do not need to manually create `.venv` or run `pip`—`make deps` handles virtual environment creation and dependency syncing automatically with `uv`.
 
@@ -41,7 +43,10 @@ Run the following commands using `make`:
 * `make users` — Seeds dummy users and userdata into Supabase.
 * `make wipe` — Wipes all data from database tables while preserving schemas and relationships.
 * `make cloud` (or `make all`) — Runs `deps`, `movie`, `genre`, and `users` in order.
+* `make backend` — Starts the FastAPI backend.
 * `make which` — Displays the active Python executable path.
+
+Favorites are saved to the signed-in user's account. Existing browser-only favorites are imported the next time that user logs in. On the main page, signed-in users can choose which account favorites to use as recommendation seeds, either alone or alongside manually entered movies; genres, keywords, and cast are selected by default.
 
 ---
 

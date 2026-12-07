@@ -42,9 +42,12 @@
             </a>
         </nav>
 
-        <button id="account" type="button">
-            Login
-        </button>
+        <div class="account-controls">
+            <span id="account-greeting" class="account-greeting" aria-live="polite" hidden></span>
+            <button id="account" type="button">
+                Login
+            </button>
+        </div>
 
     </header>
 
@@ -62,9 +65,8 @@
         </h1>
 
         <p id="criteria-help">
-            Enter a movie you enjoy, then choose the qualities
-            you want in your recommendations.
-            Add more movies to better describe your preferences.
+            Enter movies you enjoy, choose saved account favorites, or use both as recommendation seeds.
+            Choose the qualities you want the model to prioritize.
         </p>
 
 
@@ -83,6 +85,27 @@
                 class="movie-card-list"
             >
             </div>
+
+            <fieldset id="favorite-seed-panel" class="favorite-seed-panel">
+                <legend>Include saved favorites</legend>
+                <p id="favorite-seed-status" role="status">Log in to load your account favorites.</p>
+                <div id="favorite-seed-list" class="favorite-seed-list"></div>
+                <fieldset id="favorite-criteria-panel" class="favorite-criteria-panel" hidden>
+                    <legend>Qualities to use for favorites</legend>
+                    <p>These three defaults emphasize genre, story themes, and cast. Choose 1–5 qualities.</p>
+                    <div class="favorite-criteria-options">
+                        <label><input type="checkbox" name="favorite-criteria" value="genres" checked> Genres</label>
+                        <label><input type="checkbox" name="favorite-criteria" value="keywords" checked> Keywords</label>
+                        <label><input type="checkbox" name="favorite-criteria" value="cast" checked> Cast</label>
+                        <label><input type="checkbox" name="favorite-criteria" value="director"> Director</label>
+                        <label><input type="checkbox" name="favorite-criteria" value="runtime"> Runtime</label>
+                        <label><input type="checkbox" name="favorite-criteria" value="popularity"> Popularity</label>
+                        <label><input type="checkbox" name="favorite-criteria" value="vote_average"> Rating</label>
+                        <label><input type="checkbox" name="favorite-criteria" value="era"> Era</label>
+                        <label><input type="checkbox" name="favorite-criteria" value="vote_count"> Vote count</label>
+                    </div>
+                </fieldset>
+            </fieldset>
 
 
             <!-- Add a movie card or submit the current preferences. -->
@@ -185,7 +208,6 @@
                             placeholder="Example: Bloodsport"
                             aria-label="Movie title"
                             maxlength="200"
-                            required
                         >
 
                     </label>

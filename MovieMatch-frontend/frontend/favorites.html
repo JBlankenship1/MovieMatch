@@ -18,13 +18,25 @@
             <a href="randomize.html">Randomize</a>
             <a href="favorites.html" aria-current="page">Favorites</a>
         </nav>
-        <button id="account" type="button">Login</button>
+        <div class="account-controls">
+            <span id="account-greeting" class="account-greeting" aria-live="polite" hidden></span>
+            <button id="account" type="button">Login</button>
+        </div>
     </header>
 
-    <!-- The favorites script fills the status and card list from browser storage. -->
+    <!-- The favorites script loads the signed-in user's saved movies. -->
     <main>
         <small>MOVIEMATCH / FAVORITES</small>
         <h1>Your favorites.</h1>
+        <form id="movie-search-form" class="movie-search-group">
+            <label class="movie-search-label" for="movie-search-input">
+                Search movies
+                <input id="movie-search-input" type="search" minlength="2" required>
+            </label>
+            <button id="movie-search-button" type="submit">Search</button>
+        </form>
+        <p id="movie-search-status" role="status"></p>
+        <section id="movie-search-results" class="recommendation-results" aria-live="polite"></section>
         <p id="favorites-status" role="status"></p>
         <section id="favorites-list" class="recommendation-results" aria-live="polite"></section>
     </main>
