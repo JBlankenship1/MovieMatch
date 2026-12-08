@@ -448,16 +448,9 @@ class ContentRetrievalModel:
         return final_scores
 
 
-<<<<<<< HEAD
 def main(movie_inputs, favorites_inputs):
     print("Model test")
 
-=======
-def main(movie_inputs=None, favorite_inputs=None):
-    print("=" * 60)
-    print("  MovieMatch - Content-Based Retrieval Model Demo")
-    print("=" * 60)
->>>>>>> cfe7648a5fe4f9fedd7190a1e93d0a97da052fcc
 
     model = ContentRetrievalModel(top_k=NUM_REC)
     if movie_inputs is None:
@@ -507,8 +500,4 @@ def main(movie_inputs=None, favorite_inputs=None):
 
 
 if __name__ == "__main__":
-<<<<<<< HEAD
     main(movie_inputs=[], favorites_inputs=[])
-=======
-    main()
->>>>>>> cfe7648a5fe4f9fedd7190a1e93d0a97da052fcc
