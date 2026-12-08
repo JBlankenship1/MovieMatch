@@ -1,6 +1,7 @@
 
 // Shared login setup. Find the header button, dialog, and credential fields used across pages.
 const account = document.querySelector("#account");
+const accountGreeting = document.querySelector("#account-greeting");
 const dialog = document.querySelector("dialog");
 const usernameInput = dialog?.querySelector('input[autocomplete="username"]');
 const passwordInput = dialog?.querySelector('[name="password"]');
@@ -10,6 +11,7 @@ const authTitle = dialog.querySelector("#login-title");
 const submitButton = authForm.querySelector('button[type="submit"]');
 const switchButton = dialog.querySelector("#auth-switch");
 const switchPrompt = switchButton.closest("p");
+const LEGACY_FAVORITES_KEY = "movieMatchFavorites";
 
 let isRegistering = false; 
 
@@ -52,7 +54,54 @@ switchButton.addEventListener("click", () => {
 function updateAccount() {
   if (!account) return;
   const name = sessionStorage.getItem("movieMatchName");
-  account.textContent = name ? "Logout" : "Login";
+  const isLoggedIn = Boolean(name && sessionStorage.getItem("movieMatchToken"));
+  account.textContent = isLoggedIn ? "Logout" : "Login";
+  if (accountGreeting) {
+    accountGreeting.textContent = isLoggedIn ? `Welcome back, ${name}! Enjoy the show.` : "";
+    accountGreeting.hidden = !isLoggedIn;
+  }
+}
+
+async function migrateLegacyFavorites(token) {
+  const savedFavorites = localStorage.getItem(LEGACY_FAVORITES_KEY);
+  if (savedFavorites === null) return true;
+
+  let favorites;
+  try {
+    favorites = JSON.parse(savedFavorites);
+  } catch (error) {
+    console.error("Could not read legacy favorites for migration:", error);
+    return false;
+  }
+  if (!Array.isArray(favorites)) return false;
+
+  try {
+    for (const favorite of favorites) {
+      const title = typeof favorite === "string" ? favorite : favorite?.title;
+      if (typeof title !== "string" || !title.trim()) return false;
+      const response = await fetch(`${LOGIN_API_BASE_URL}/api/users/me/favorites`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ title: title.trim() })
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail || `Could not migrate favorites (${response.status}).`);
+      }
+    }
+    localStorage.removeItem(LEGACY_FAVORITES_KEY);
+    return true;
+  } catch (error) {
+    console.error("Could not migrate legacy favorites:", error);
+    return false;
+  }
+}
+
+function notifyAuthenticationChanged() {
+  window.dispatchEvent(new Event("movieMatchAuthChanged"));
 }
 
 // Clear the stored login on logout, or open the dialog to collect credentials.
@@ -61,6 +110,7 @@ account?.addEventListener("click", () => {
     sessionStorage.removeItem("movieMatchToken");
     sessionStorage.removeItem("movieMatchName");
     updateAccount();
+    notifyAuthenticationChanged();
     return;
   }
   setAuthMode(false);
@@ -127,6 +177,10 @@ dialog?.querySelector("form")?.addEventListener("submit", async event => {
     sessionStorage.setItem("movieMatchName", username);
     updateAccount();
     dialog.close();
+    if (!await migrateLegacyFavorites(data.access_token)) {
+      alert("You are logged in, but some old favorites could not be moved to your account. They remain on this device for retry.");
+    }
+    notifyAuthenticationChanged();
   } catch (error) {
     alert("Could not complete the request. Check that the backend is running.");
   } finally {

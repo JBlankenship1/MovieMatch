@@ -13,6 +13,7 @@ header {
     position: sticky;
     top: 0;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: clamp(.5rem, 3vw, 3rem);
     padding: 1rem 4vw;
@@ -58,9 +59,21 @@ button {
 }
 
 #account {
-    margin-left: auto;
     background: #ffae85;
     color: #201620;
+}
+
+.account-controls {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.account-greeting {
+    color: #f4f3fa;
+    font-size: 0.9rem;
 }
 
 /* Content width, page spacing, and main heading size. */
@@ -157,6 +170,69 @@ dialog label {
 
 .movie-card-title {
     margin: 0;
+}
+
+.favorite-seed-panel {
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    min-width: 0;
+    background: #191d30;
+    border: 1px solid #404660;
+    border-radius: 0.6rem;
+}
+
+.favorite-seed-panel legend,
+.favorite-criteria-panel legend {
+    padding: 0 0.4rem;
+    font-weight: 700;
+}
+
+#favorite-seed-status {
+    margin: 0.25rem 0 0.75rem;
+    color: #c2c5d5;
+}
+
+.favorite-seed-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.4rem 0.75rem;
+}
+
+.favorite-seed-choice,
+.favorite-criteria-options label {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.3rem 0.45rem;
+    border-radius: 0.35rem;
+    cursor: pointer;
+}
+
+.favorite-seed-choice:hover,
+.favorite-criteria-options label:hover {
+    background: #242a40;
+}
+
+.favorite-seed-panel input[type="checkbox"] {
+    accent-color: #ffae85;
+}
+
+.favorite-criteria-panel p {
+    margin: 0.25rem 0 0.75rem;
+    color: #c2c5d5;
+}
+
+.favorite-criteria-panel {
+    margin-top: 1rem;
+    padding: 1rem 0 0;
+    border: 0;
+    border-top: 1px solid #404660;
+}
+
+.favorite-criteria-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.7rem;
 }
 
 

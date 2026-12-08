@@ -263,12 +263,19 @@ class ContentRetrievalModel:
 
     #Main recommendation function
     #movie_inputs is a list of dicts: [{"title": "...", "criteria": ["...", ...]}, ...]
+    #favorite_inputs uses the same shape and adds saved movies as recommendation seeds.
     #Each movie has its own ranked criteria list (position 1 = most important)
-    def recommend(self, movie_inputs, top_k=None, candidate_limit=500):
-        #Validate inputs
-        if not 1 <= len(movie_inputs) <= 5:
-            raise ValueError("Provide 1-5 movies.")
-        for inp in movie_inputs:
+    def recommend(self, movie_inputs, top_k=None, candidate_limit=500, favorite_inputs=None):
+        movie_inputs = movie_inputs or []
+        favorite_inputs = favorite_inputs or []
+        seed_inputs = [*movie_inputs, *favorite_inputs]
+        if not seed_inputs:
+            raise ValueError("Provide at least one movie or favorite.")
+        if len(movie_inputs) > 5:
+            raise ValueError("Provide no more than 5 movies.")
+
+        #Validate each seed and its selected criteria.
+        for inp in seed_inputs:
             if 'title' not in inp or 'criteria' not in inp:
                 raise ValueError("Each movie input needs 'title' and 'criteria' keys.")
             if not 1 <= len(inp['criteria']) <= 5:
@@ -281,23 +288,23 @@ class ContentRetrievalModel:
         top_k = max(5, min(top_k, 10))
 
         #Fetch seed movies from Supabase
-        titles = [inp['title'] for inp in movie_inputs]
+        titles = [inp['title'] for inp in seed_inputs]
         seed_movies = self._fetch_movies_by_title(titles)
         if not seed_movies:
             return []
 
-        #Match each fetched movie back to its criteria
-        #Build a list of (movie_dict, criteria_list) pairs
+        # Match fetched movies to their criteria, counting duplicate seeds only once.
         seed_pairs = []
-        for inp in movie_inputs:
-            #Find the fetched movie that matches this input
+        seen_seed_ids = set()
+        for inp in seed_inputs:
             match = None
             for m in seed_movies:
                 if m['title'].lower() == inp['title'].lower():
                     match = m
                     break
-            if match:
+            if match and match['id'] not in seen_seed_ids:
                 seed_pairs.append((match, inp['criteria']))
+                seen_seed_ids.add(match['id'])
 
         if not seed_pairs:
             return []
@@ -441,24 +448,20 @@ class ContentRetrievalModel:
         return final_scores
 
 
+<<<<<<< HEAD
 def main(movie_inputs, favorites_inputs):
     print("Model test")
 
+=======
+def main(movie_inputs=None, favorite_inputs=None):
+    print("=" * 60)
+    print("  MovieMatch - Content-Based Retrieval Model Demo")
+    print("=" * 60)
+>>>>>>> cfe7648a5fe4f9fedd7190a1e93d0a97da052fcc
 
     model = ContentRetrievalModel(top_k=NUM_REC)
-
-    #Each movie has its own criteria ranked by what the user enjoys about THAT movie
-    test_mode = False    #NOTE: keeping test inputs, set true for the below test inputs
-    if test_mode:
-        movie_inputs = [
-            {
-                "title": "Inception",
-                "criteria": ["keywords", "director", "cast"],
-            },
-            {
-                "title": "The Dark Knight",
-                "criteria": ["cast", "genres", "vote_average"],
-            },]
+    if movie_inputs is None:
+        movie_inputs = [{"title": "Inception", "criteria": ["genres"]}]
 
     print(f'Inputs in for movie (only works on localhost) ${movie_inputs}.\n')
     print(f'Inputs in for favorites (only works on localhost) ${favorites_inputs}.\n')
@@ -472,12 +475,13 @@ def main(movie_inputs, favorites_inputs):
 
     results = model.recommend(
         movie_inputs=movie_inputs,
+        favorite_inputs=favorite_inputs,
         top_k=10,
     )
 
     if not results:
-        print("Error in grabbing movies, no results found")
-        return
+        print("No recommendations found.")
+        return []
     if len(results) != NUM_REC:
         print("Errror in grabbing movies, number of rec does not equal requested k-val")
     print(f"\nTop {len(results)} Recommendations:\n")
@@ -503,4 +507,8 @@ def main(movie_inputs, favorites_inputs):
 
 
 if __name__ == "__main__":
+<<<<<<< HEAD
     main(movie_inputs=[], favorites_inputs=[])
+=======
+    main()
+>>>>>>> cfe7648a5fe4f9fedd7190a1e93d0a97da052fcc

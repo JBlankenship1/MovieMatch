@@ -2,6 +2,7 @@
 
 // Main page setup. Cache the recommendation form, its template, and the output areas.
 const API_BASE_URL = window.MOVIEMATCH_API_URL || "http://localhost:8000";
+const FAVORITES_API_URL = `${API_BASE_URL}/api/users/me/favorites`;
 const movieRows = document.querySelector("#movie-rows");
 const rowTemplate = document.querySelector("#movie-row-template");
 const recommendationForm = document.querySelector("#recommendation-form");
@@ -9,6 +10,9 @@ const addMovieButton = document.querySelector("#add-movie");
 const criteriaStatus = document.querySelector("#criteria-status");
 const recommendations = document.querySelector("#recommendations");
 const resultsContainer = document.querySelector("#recommendation-results");
+const favoriteSeedStatus = document.querySelector("#favorite-seed-status");
+const favoriteSeedList = document.querySelector("#favorite-seed-list");
+const favoriteCriteriaPanel = document.querySelector("#favorite-criteria-panel");
 
 // Each pair maps a criterion key sent to the model to its dropdown label.
 const modelCriteria = [
@@ -24,6 +28,86 @@ const modelCriteria = [
 ];
 
 let movieNumber = 0;
+let savedFavoriteTitles = new Set();
+let accountFavoriteMovies = [];
+
+function authHeaders(headers = {}) {
+    const token = sessionStorage.getItem("movieMatchToken");
+    return token ? { ...headers, Authorization: `Bearer ${token}` } : headers;
+}
+
+function updateFavoriteButtons() {
+    for (const button of resultsContainer.querySelectorAll(".save-favorite")) {
+        const isSaved = savedFavoriteTitles.has(button.dataset.favoriteTitle.toLowerCase());
+        button.textContent = isSaved ? "Saved" : "Save favorite";
+        button.disabled = isSaved;
+    }
+}
+
+function renderFavoriteSeeds() {
+    favoriteSeedList.replaceChildren();
+    favoriteCriteriaPanel.hidden = !accountFavoriteMovies.length;
+
+    if (!sessionStorage.getItem("movieMatchToken")) {
+        favoriteSeedStatus.textContent = "Log in to load your account favorites.";
+        return;
+    }
+    if (!accountFavoriteMovies.length) {
+        favoriteSeedStatus.textContent = "No saved favorites yet. Add movies on the Favorites page.";
+        return;
+    }
+
+    favoriteSeedStatus.textContent =
+        "Choose which saved movies to include. All are selected by default.";
+    for (const movie of accountFavoriteMovies) {
+        const label = document.createElement("label");
+        label.className = "favorite-seed-choice";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.name = "favorite-seed";
+        checkbox.value = movie.title;
+        checkbox.checked = true;
+        label.append(checkbox, document.createTextNode(movie.title));
+        favoriteSeedList.appendChild(label);
+    }
+}
+
+async function loadAccountFavorites() {
+    savedFavoriteTitles = new Set();
+    accountFavoriteMovies = [];
+    const token = sessionStorage.getItem("movieMatchToken");
+    if (!token) {
+        renderFavoriteSeeds();
+        updateFavoriteButtons();
+        return;
+    }
+
+    favoriteSeedStatus.textContent = "Loading account favorites...";
+    try {
+        const response = await fetch(FAVORITES_API_URL, {
+            headers: authHeaders()
+        });
+        if (!response.ok) throw new Error(`Favorites request failed (${response.status}).`);
+        const favorites = await response.json();
+        if (!Array.isArray(favorites)) throw new Error("The server returned an unexpected favorites response.");
+        accountFavoriteMovies = favorites;
+        savedFavoriteTitles = new Set(
+            favorites.map(movie => movie.title.toLowerCase())
+        );
+        renderFavoriteSeeds();
+        updateFavoriteButtons();
+    } catch (error) {
+        favoriteSeedStatus.textContent = error instanceof Error
+            ? error.message
+            : "Unable to load account favorites.";
+        criteriaStatus.textContent = error instanceof Error
+            ? error.message
+            : "Unable to load account favorites.";
+        favoriteCriteriaPanel.hidden = true;
+        favoriteSeedList.replaceChildren();
+        console.error("Could not load account favorites:", error);
+    }
+}
 
 // Fetch movies from a GET endpoint using query parameters and an optional abort signal.
 // Returns an array of movies or throws for a failed request or unexpected response.
@@ -128,13 +212,15 @@ function collectPreferences() {
     for (const card of movieRows.querySelectorAll(".movie-card")) {
         const titleInput = card.querySelector('[name="movie"]');
         const title = titleInput.value.trim();
-        if (!title) {
-            titleInput.reportValidity();
-            return null;
-        }
         const criteria = [...card.querySelectorAll(".criteria-type")]
             .map(select => select.value)
             .filter(Boolean);
+        if (!title) {
+            if (!criteria.length) continue;
+            criteriaStatus.textContent = "Enter a title for the movie with selected qualities.";
+            titleInput.focus();
+            return null;
+        }
         if (criteria.length < 1 || criteria.length > 5) {
             criteriaStatus.textContent = `Choose 1–5 criteria for ${title}.`;
             return null;
@@ -148,16 +234,31 @@ function collectPreferences() {
     return preferences;
 }
 
+function collectFavoritePreferences() {
+    const selectedFavorites = [...favoriteSeedList.querySelectorAll('input[name="favorite-seed"]:checked')];
+    if (!selectedFavorites.length) return [];
+
+    const criteria = [...favoriteCriteriaPanel.querySelectorAll('input[name="favorite-criteria"]:checked')]
+        .map(input => input.value);
+    if (criteria.length < 1 || criteria.length > 5) {
+        criteriaStatus.textContent = "Choose 1–5 qualities for your saved favorites.";
+        return null;
+    }
+    return selectedFavorites.map(input => ({
+        title: input.value,
+        criteria
+    }));
+}
+
 // Send the collected preferences as a JSON movies array and return the model's
 // recommendation array. Throw an error the form can display if the request fails.
-async function fetchModelRecommendations(preferences) {
-    // The current backend exposes the model at /api/users/{user_id}/recommend.
-    // The backend currently does not use this path parameter, so 0 is used
-    // until authenticated user IDs are wired into the frontend.
-    const response = await fetch(`${API_BASE_URL}/api/users/0/recommend`, {
+async function fetchModelRecommendations(preferences, favoritePreferences) {
+    const payload = { movies: preferences };
+    if (favoritePreferences.length) payload.favorites = favoritePreferences;
+    const response = await fetch(`${API_BASE_URL}/api/recommendations`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ movies: preferences })
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify(payload)
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.detail || `Model request failed (${response.status}).`);
@@ -165,21 +266,31 @@ async function fetchModelRecommendations(preferences) {
     return data;
 }
 
-// Read saved movies from browser storage shared with the Favorites page.
-// Return an empty list if the key is absent or the JSON cannot be read.
-function getFavorites() {
-    try {
-        return JSON.parse(localStorage.getItem("movieMatchFavorites") || "[]");
-    } catch {
-        return [];
+async function saveFavorite(movie, button) {
+    if (!sessionStorage.getItem("movieMatchToken")) {
+        criteriaStatus.textContent = "Log in to save favorites to your account.";
+        return;
     }
-}
-
-// Save a recommendation to browser storage if its movie ID is new.
-function saveFavorite(movie) {
-    const favorites = getFavorites();
-    if (!favorites.some(item => item.id === movie.id)) {
-        localStorage.setItem("movieMatchFavorites", JSON.stringify([...favorites, movie]));
+    button.disabled = true;
+    try {
+        const response = await fetch(FAVORITES_API_URL, {
+            method: "POST",
+            headers: authHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ title: movie.title })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(data.detail || `Could not save favorite (${response.status}).`);
+        }
+        savedFavoriteTitles.add(movie.title.toLowerCase());
+        updateFavoriteButtons();
+    } catch (error) {
+        criteriaStatus.textContent = error instanceof Error
+            ? error.message
+            : "Unable to save favorite.";
+    } finally {
+        button.disabled = false;
+        updateFavoriteButtons();
     }
 }
 
@@ -213,12 +324,14 @@ function displayRecommendations(movies) {
         overview.textContent = movie.overview || "No description available.";
         const favoriteButton = document.createElement("button");
         favoriteButton.type = "button";
-        favoriteButton.textContent = getFavorites().some(item => item.id === movie.id)
+        favoriteButton.className = "save-favorite";
+        favoriteButton.dataset.favoriteTitle = movie.title;
+        favoriteButton.textContent = savedFavoriteTitles.has(movie.title.toLowerCase())
             ? "Saved"
             : "Save favorite";
-        favoriteButton.addEventListener("click", () => {
-            saveFavorite(movie);
-            favoriteButton.textContent = "Saved";
+        favoriteButton.disabled = savedFavoriteTitles.has(movie.title.toLowerCase());
+        favoriteButton.addEventListener("click", async () => {
+            await saveFavorite(movie, favoriteButton);
         });
         info.append(heading, details, overview, favoriteButton);
         card.appendChild(info);
@@ -241,12 +354,18 @@ recommendationForm.addEventListener("submit", async event => {
     event.preventDefault();
     const preferences = collectPreferences();
     if (!preferences) return;
+    const favoritePreferences = collectFavoritePreferences();
+    if (!favoritePreferences) return;
+    if (!preferences.length && !favoritePreferences.length) {
+        criteriaStatus.textContent = "Enter a movie or select at least one saved favorite.";
+        return;
+    }
     const controls = [...recommendationForm.querySelectorAll("input, select, button")];
     controls.forEach(control => control.disabled = true);
     criteriaStatus.textContent = "Asking the recommendation model...";
     recommendations.hidden = true;
     try {
-        displayRecommendations(await fetchModelRecommendations(preferences));
+        displayRecommendations(await fetchModelRecommendations(preferences, favoritePreferences));
     } catch (error) {
         criteriaStatus.textContent = error instanceof Error
             ? error.message
@@ -258,3 +377,5 @@ recommendationForm.addEventListener("submit", async event => {
 
 // Start with one movie card and leave page focus unchanged.
 addMovieCard(false);
+window.addEventListener("movieMatchAuthChanged", loadAccountFavorites);
+loadAccountFavorites();
