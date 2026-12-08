@@ -441,7 +441,7 @@ class ContentRetrievalModel:
         return final_scores
 
 
-def main(movie_inputs):
+def main(movie_inputs, favorites_inputs):
     print("Model test")
 
 
@@ -461,7 +461,8 @@ def main(movie_inputs):
             },]
 
     print(f'Inputs in for movie (only works on localhost) ${movie_inputs}.\n')
-    
+    print(f'Inputs in for favorites (only works on localhost) ${favorites_inputs}.\n')
+
 
     print(f"\nSeed movies:")
     for inp in movie_inputs:
@@ -502,4 +503,4 @@ def main(movie_inputs):
 
 
 if __name__ == "__main__":
-    main(movie_inputs=[])
+    main(movie_inputs=[], favorites_inputs=[])
