@@ -16,6 +16,7 @@ NUM_REC = 10
 import sys
 import os
 import math
+import threading
 
 import torch
 import torch.nn as nn
@@ -67,13 +68,29 @@ criteria_weights = [
 #Weight applied to each favorited seed movie (vs 1.0 per selected movie)
 FAVORITE_WEIGHT = 0.6
 
+#Only fetch columns required for scoring 500 candidates; full rows load only for top_k.
+MOVIE_FEATURE_COLUMNS = [
+    "id",
+    "title",
+    "genre_ids",
+    "keyword_ids",
+    "cast_ids",
+    "director_id",
+    "runtime",
+    "popularity",
+    "vote_average",
+    "release_date",
+    "vote_count",
+]
+
 
 # feature encoder
 class MovieEncoder(nn.Module):
 
-    def __init__(self, aspect_dim=32, max_genre_id=20000, max_vocab_id=400000):
+    def __init__(self, aspect_dim=16, max_genre_id=2048, max_vocab_id=32768):
         super().__init__()
         self.aspect_dim = aspect_dim
+        self.max_genre_id = max_genre_id
         self.max_vocab_id = max_vocab_id
 
         #genre_ids array, varys in length
@@ -187,8 +204,16 @@ def extract_year(release_date):
         return None
 
 
+#Map positive TMDB IDs into [1, vocab_size - 1] so 0 remains the unknown bucket.
+def bucket_id(raw_id, vocab_size):
+    val = int(raw_id)
+    if val <= 0:
+        return 0
+    return (val % (vocab_size - 1)) + 1
+
+
 #format supabase movies into pytorch tensors
-def prepare_batch(movie_list, max_vocab_id=400000):
+def prepare_batch(movie_list, max_genre_id=2048, max_vocab_id=32768):
     genre_ids_flat = []
     genre_offsets = [0]
 
@@ -208,19 +233,19 @@ def prepare_batch(movie_list, max_vocab_id=400000):
     for movie in movie_list:
         #Handle categorical array of genres
         gids = parse_id_list(movie.get('genre_ids'))
-        genre_ids_flat.extend([min(g, 19999) for g in gids])
+        genre_ids_flat.extend([bucket_id(g, max_genre_id) for g in gids])
         genre_offsets.append(genre_offsets[-1] + len(gids))
         #Handle categorical array of keywords
         kw_ids = parse_id_list(movie.get('keyword_ids'))
-        keyword_ids_flat.extend([min(k, max_vocab_id - 1) for k in kw_ids])
+        keyword_ids_flat.extend([bucket_id(k, max_vocab_id) for k in kw_ids])
         keyword_offsets.append(keyword_offsets[-1] + len(kw_ids))
         #Handle categorical array of top cast
         c_ids = parse_id_list(movie.get('cast_ids'))
-        cast_ids_flat.extend([min(c, max_vocab_id - 1) for c in c_ids])
+        cast_ids_flat.extend([bucket_id(c, max_vocab_id) for c in c_ids])
         cast_offsets.append(cast_offsets[-1] + len(c_ids))
         #Handle director (single ID)
         raw_did = movie.get('director_id') or 0
-        director_ids.append(min(max(int(raw_did), 0), max_vocab_id - 1))
+        director_ids.append(bucket_id(raw_did, max_vocab_id))
         #Handle runtime scalar (normalized by 180 min ~ typical max 3hr)
         raw_rt = movie.get('runtime') or 100
         runtime_list.append([min(max(float(raw_rt) / 180.0, 0.0), 3.0)])
@@ -259,11 +284,23 @@ def prepare_batch(movie_list, max_vocab_id=400000):
 class ContentRetrievalModel:
 
 
-    def __init__(self, aspect_dim=32, top_k=10, favorite_weight=FAVORITE_WEIGHT):
+    def __init__(
+        self,
+        aspect_dim=16,
+        max_genre_id=2048,
+        max_vocab_id=32768,
+        top_k=10,
+        favorite_weight=FAVORITE_WEIGHT,
+    ):
         if favorite_weight < 0:
             raise ValueError("favorite_weight must be non-negative.")
-        self.encoder = MovieEncoder(aspect_dim=aspect_dim)
+        self.encoder = MovieEncoder(
+            aspect_dim=aspect_dim,
+            max_genre_id=max_genre_id,
+            max_vocab_id=max_vocab_id,
+        )
         self.encoder.eval() # Set to evaluation mode for inference
+        self.encoder.requires_grad_(False)
         self.top_k = top_k
         self.favorite_weight = favorite_weight
 
@@ -341,23 +378,42 @@ class ContentRetrievalModel:
         candidates.sort(key=lambda x: x['score'], reverse=True)
 
         #Return the top N movies, we win
-        return candidates[:top_k]
+        top_results = candidates[:top_k]
+        self._attach_full_details(top_results)
+        return top_results
 
-    #Fetch full rows for the given titles (case-insensitive)
+    #Fetch feature rows for all seed titles in one query (case-insensitive)
     def _fetch_movies_by_title(self, titles):
+        unique_titles = list(dict.fromkeys(
+            title.strip() for title in titles if title and title.strip()
+        ))
+        if not unique_titles:
+            return []
+
+        escaped_titles = ", ".join(
+            "'" + title.lower().replace("'", "''") + "'"
+            for title in unique_titles
+        )
+        data, error = query_table(
+            table="movies",
+            columns=MOVIE_FEATURE_COLUMNS,
+            filters=f"LOWER(title) IN ({escaped_titles})",
+        )
+        if error:
+            print(f"Warning: seed title query failed: {error}")
+            return []
+
+        by_lower = {}
+        for row in data:
+            key = row["title"].lower()
+            if key not in by_lower:
+                by_lower[key] = row
+
         all_movies = []
-        for title in titles:
-            escaped = title.replace("'", "''")
-            data, error = query_table(
-                table="movies",
-                columns=None,  # all columns
-                filters=f"title ILIKE '{escaped}'",
-            )
-            if error:
-                print(f"Warning: query failed for '{title}': {error}")
-                continue
-            if data:
-                all_movies.append(data[0])  # take first match
+        for title in unique_titles:
+            match = by_lower.get(title.lower())
+            if match:
+                all_movies.append(match)
             else:
                 print(f"Warning: movie '{title}' not found in DB.")
         return all_movies
@@ -379,7 +435,7 @@ class ContentRetrievalModel:
             array_string = "{" + ",".join(map(str, all_genre_ids)) + "}"
             data, error = query_table(
                 table="movies",
-                columns=None,
+                columns=MOVIE_FEATURE_COLUMNS,
                 filters=(
                     f"genre_ids && '{array_string}'"
                     f" ORDER BY popularity DESC LIMIT {candidate_limit}"
@@ -392,7 +448,7 @@ class ContentRetrievalModel:
         if len(candidates) < 50:
             data, error = query_table(
                 table="movies",
-                columns=None,
+                columns=MOVIE_FEATURE_COLUMNS,
                 filters=f"1=1 ORDER BY popularity DESC LIMIT {candidate_limit}",
             )
             if not error and data:
@@ -403,6 +459,33 @@ class ContentRetrievalModel:
                         seen.add(row['id'])
 
         return candidates
+
+    #Fetch full display columns only for the final top-k recommendations.
+    def _attach_full_details(self, movies):
+        missing_ids = [
+            int(m['id']) for m in movies
+            if 'id' in m and 'overview' not in m
+        ]
+        if not missing_ids:
+            return
+
+        id_list = ", ".join(str(mid) for mid in missing_ids)
+        data, error = query_table(
+            table="movies",
+            columns=None,
+            filters=f"id IN ({id_list})",
+        )
+        if error or not data:
+            return
+
+        details_by_id = {row['id']: row for row in data}
+        for movie in movies:
+            full_row = details_by_id.get(movie.get('id'))
+            if full_row:
+                score = movie.get('score')
+                movie.update(full_row)
+                if score is not None:
+                    movie['score'] = score
 
     #Score all candidates against each seed movie's per-movie weighted profile
     #Then take a weighted average across all seed movies
@@ -424,13 +507,21 @@ class ContentRetrievalModel:
         all_criteria = list(all_criteria)
 
         #Encode candidates once for all criteria
-        cand_batch = prepare_batch(candidates)
+        cand_batch = prepare_batch(
+            candidates,
+            max_genre_id=self.encoder.max_genre_id,
+            max_vocab_id=self.encoder.max_vocab_id,
+        )
         cand_aspects = self.encoder(cand_batch, all_criteria)
 
         #Score each seed movie independently with its own criteria + weights
         for (seed_movie, criteria), seed_weight in zip(seed_pairs, seed_weights):
             #Encode this single seed movie
-            seed_batch = prepare_batch([seed_movie])
+            seed_batch = prepare_batch(
+                [seed_movie],
+                max_genre_id=self.encoder.max_genre_id,
+                max_vocab_id=self.encoder.max_vocab_id,
+            )
             seed_aspects = self.encoder(seed_batch, criteria)
 
             #This seed movie's profile vector is just itself (batch size 1)
@@ -469,10 +560,23 @@ class ContentRetrievalModel:
         return final_scores
 
 
+_DEFAULT_MODEL = None
+_MODEL_LOCK = threading.Lock()
+
+
+def get_retrieval_model():
+    global _DEFAULT_MODEL
+    if _DEFAULT_MODEL is None:
+        with _MODEL_LOCK:
+            if _DEFAULT_MODEL is None:
+                _DEFAULT_MODEL = ContentRetrievalModel(top_k=NUM_REC)
+    return _DEFAULT_MODEL
+
+
 def main(movie_inputs=None, favorite_inputs=None):
     print("Model test")
 
-    model = ContentRetrievalModel(top_k=NUM_REC)
+    model = get_retrieval_model()
     if movie_inputs is None and not favorite_inputs:
         movie_inputs = [{"title": "Inception", "criteria": ["genres"]}]
     movie_inputs = movie_inputs or []
