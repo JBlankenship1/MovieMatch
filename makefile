@@ -1,4 +1,4 @@
-# MovieMatch dev setup
+# MovieMatch dev setup1
 
 # Requirements: make (MSYS2 or choco install make), and uv:
 # Windows: powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
