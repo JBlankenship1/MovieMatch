@@ -64,6 +64,9 @@ criteria_weights = [
     0.2,   # pos 5
 ]
 
+#Weight applied to each favorited seed movie (vs 1.0 per selected movie)
+FAVORITE_WEIGHT = 0.6
+
 
 # feature encoder
 class MovieEncoder(nn.Module):
@@ -256,26 +259,32 @@ def prepare_batch(movie_list, max_vocab_id=400000):
 class ContentRetrievalModel:
 
 
-    def __init__(self, aspect_dim=32, top_k=10):
+    def __init__(self, aspect_dim=32, top_k=10, favorite_weight=FAVORITE_WEIGHT):
+        if favorite_weight < 0:
+            raise ValueError("favorite_weight must be non-negative.")
         self.encoder = MovieEncoder(aspect_dim=aspect_dim)
         self.encoder.eval() # Set to evaluation mode for inference
         self.top_k = top_k
+        self.favorite_weight = favorite_weight
 
     #Main recommendation function
     #movie_inputs is a list of dicts: [{"title": "...", "criteria": ["...", ...]}, ...]
-    #favorite_inputs uses the same shape and adds saved movies as recommendation seeds.
+    #favorite_inputs uses the same shape and adds saved movies as recommendation seeds (weighted by favorite_weight).
     #Each movie has its own ranked criteria list (position 1 = most important)
     def recommend(self, movie_inputs, top_k=None, candidate_limit=500, favorite_inputs=None):
         movie_inputs = movie_inputs or []
         favorite_inputs = favorite_inputs or []
-        seed_inputs = [*movie_inputs, *favorite_inputs]
-        if not seed_inputs:
+        weighted_inputs = [
+            *[(inp, 1.0) for inp in movie_inputs],
+            *[(inp, self.favorite_weight) for inp in favorite_inputs],
+        ]
+        if not weighted_inputs:
             raise ValueError("Provide at least one movie or favorite.")
         if len(movie_inputs) > 5:
             raise ValueError("Provide no more than 5 movies.")
 
         #Validate each seed and its selected criteria.
-        for inp in seed_inputs:
+        for inp, _ in weighted_inputs:
             if 'title' not in inp or 'criteria' not in inp:
                 raise ValueError("Each movie input needs 'title' and 'criteria' keys.")
             if not 1 <= len(inp['criteria']) <= 5:
@@ -288,15 +297,16 @@ class ContentRetrievalModel:
         top_k = max(5, min(top_k, 10))
 
         #Fetch seed movies from Supabase
-        titles = [inp['title'] for inp in seed_inputs]
+        titles = [inp['title'] for inp, _ in weighted_inputs]
         seed_movies = self._fetch_movies_by_title(titles)
         if not seed_movies:
             return []
 
-        # Match fetched movies to their criteria, counting duplicate seeds only once.
+        # Match fetched movies to their criteria and seed weight, counting duplicate seeds only once.
         seed_pairs = []
+        seed_weights = []
         seen_seed_ids = set()
-        for inp in seed_inputs:
+        for inp, seed_weight in weighted_inputs:
             match = None
             for m in seed_movies:
                 if m['title'].lower() == inp['title'].lower():
@@ -304,6 +314,7 @@ class ContentRetrievalModel:
                     break
             if match and match['id'] not in seen_seed_ids:
                 seed_pairs.append((match, inp['criteria']))
+                seed_weights.append(seed_weight)
                 seen_seed_ids.add(match['id'])
 
         if not seed_pairs:
@@ -321,7 +332,7 @@ class ContentRetrievalModel:
 
         #Generate vectors and calculate per-movie weighted cosine similarity
         with torch.no_grad():
-            scores = self._score_candidates(seed_pairs, candidates)
+            scores = self._score_candidates(seed_pairs, candidates, seed_weights=seed_weights)
 
         #Bind similarity scores to the movie dictionaries and sort
         for i, movie in enumerate(candidates):
@@ -394,11 +405,17 @@ class ContentRetrievalModel:
         return candidates
 
     #Score all candidates against each seed movie's per-movie weighted profile
-    #Then average the scores across all seed movies
-    def _score_candidates(self, seed_pairs, candidates):
+    #Then take a weighted average across all seed movies
+    def _score_candidates(self, seed_pairs, candidates, seed_weights=None):
+        if seed_weights is None:
+            seed_weights = [1.0] * len(seed_pairs)
+        elif len(seed_weights) != len(seed_pairs):
+            raise ValueError("seed_weights must match the length of seed_pairs.")
+
         num_candidates = len(candidates)
         #Accumulate scores from each seed movie
         accumulated_scores = torch.zeros(num_candidates)
+        total_seed_weight = 0.0
 
         #Collect all unique criteria across all seed movies (for encoding candidates once)
         all_criteria = set()
@@ -411,7 +428,7 @@ class ContentRetrievalModel:
         cand_aspects = self.encoder(cand_batch, all_criteria)
 
         #Score each seed movie independently with its own criteria + weights
-        for seed_movie, criteria in seed_pairs:
+        for (seed_movie, criteria), seed_weight in zip(seed_pairs, seed_weights):
             #Encode this single seed movie
             seed_batch = prepare_batch([seed_movie])
             seed_aspects = self.encoder(seed_batch, criteria)
@@ -440,10 +457,14 @@ class ContentRetrievalModel:
             if weight_sum > 0:
                 movie_scores /= weight_sum
 
-            accumulated_scores += movie_scores
+            accumulated_scores += seed_weight * movie_scores
+            total_seed_weight += seed_weight
 
-        #Average across all seed movies
-        final_scores = accumulated_scores / len(seed_pairs)
+        #Weighted average across all seed movies
+        if total_seed_weight > 0:
+            final_scores = accumulated_scores / total_seed_weight
+        else:
+            final_scores = accumulated_scores
 
         return final_scores
 
@@ -461,9 +482,12 @@ def main(movie_inputs=None, favorite_inputs=None):
     print(f'Inputs in for favorites (only works on localhost) {favorite_inputs}.\n')
 
     print("\nSeed movies:")
-    for inp in [*movie_inputs, *favorite_inputs]:
+    for inp in movie_inputs:
         weighted = list(zip(inp['criteria'], criteria_weights[:len(inp['criteria'])]))
-        print(f"  {inp['title']}: {weighted}")
+        print(f"  {inp['title']} (weight=1.0): {weighted}")
+    for inp in favorite_inputs:
+        weighted = list(zip(inp['criteria'], criteria_weights[:len(inp['criteria'])]))
+        print(f"  {inp['title']} (favorite weight={model.favorite_weight}): {weighted}")
     print("-" * 60)
 
     results = model.recommend(
