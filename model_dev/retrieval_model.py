@@ -448,20 +448,20 @@ class ContentRetrievalModel:
         return final_scores
 
 
-def main(movie_inputs, favorites_inputs):
+def main(movie_inputs=None, favorite_inputs=None):
     print("Model test")
 
-
     model = ContentRetrievalModel(top_k=NUM_REC)
-    if movie_inputs is None:
+    if movie_inputs is None and not favorite_inputs:
         movie_inputs = [{"title": "Inception", "criteria": ["genres"]}]
+    movie_inputs = movie_inputs or []
+    favorite_inputs = favorite_inputs or []
 
-    print(f'Inputs in for movie (only works on localhost) ${movie_inputs}.\n')
-    print(f'Inputs in for favorites (only works on localhost) ${favorites_inputs}.\n')
+    print(f'Inputs in for movie (only works on localhost) {movie_inputs}.\n')
+    print(f'Inputs in for favorites (only works on localhost) {favorite_inputs}.\n')
 
-
-    print(f"\nSeed movies:")
-    for inp in movie_inputs:
+    print("\nSeed movies:")
+    for inp in [*movie_inputs, *favorite_inputs]:
         weighted = list(zip(inp['criteria'], criteria_weights[:len(inp['criteria'])]))
         print(f"  {inp['title']}: {weighted}")
     print("-" * 60)
